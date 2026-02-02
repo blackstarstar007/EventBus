@@ -1,14 +1,146 @@
 ﻿@{
-    ViewData["Title"] = "Event Index";
+    ViewData["Title"] = "EventGroup Create";
 }
-@model DotNetCore.EventBus.Infrastructure.ViewModel.EventGroupViewModel
+
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>@ViewData["Title"]</h2>
-        <a class="btn btn-primary">
-            <i class="bi bi-plus-circle"></i> 添加分组
+        <a href="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> 返回列表
         </a>
     </div>
 
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <form method="post" action="Create">
+                        <div class="text-danger"></div>
+
+                        <!-- 事件分组编码 -->
+                        <div class="mb-3">
+                            <label class="form-label"></label>
+                            <input class="form-control" name="GroupCode"
+                                   placeholder="请输入事件分组编码，如：ORDER_EVENT" />
+                            <span class="text-danger"></span>
+                            <small class="form-text text-muted">
+                                建议使用大写字母和下划线组合，如：USER_ACTION、SYSTEM_LOG
+                            </small>
+                        </div>
+
+                        <!-- 事件分组名称 -->
+                        <div class="mb-3">
+                            <label class="form-label"></label>
+                            <input class="form-control" name="GroupName"
+                                   placeholder="请输入事件分组名称" />
+                            <span class="text-danger"></span>
+                        </div>
+
+                        <!-- 排序字段 -->
+                        <div class="mb-3">
+                            <label class="form-label"></label>
+                            <input class="form-control" name="Sort"
+                                   placeholder="请输入排序值"
+                                   type="number" />
+                            <span class="text-danger"></span>
+                            <small class="form-text text-muted">
+                                数值越小排序越靠前，建议使用10、20、30这样的间隔方便后续插入
+                            </small>
+                        </div>
+
+                        <!-- 备注（可选） -->
+                        <div class="mb-3">
+                            <label class="form-label">备注</label>
+                            <textarea class="form-control" name="Remark"
+                                      rows="3"
+                                      placeholder="请输入分组说明（可选）"></textarea>
+                            <span class="text-danger"></span>
+                        </div>
+
+                        <!-- 按钮组 -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <button type="reset" class="btn btn-outline-secondary me-md-2">
+                                <i class="bi bi-arrow-clockwise"></i> 重置
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle"></i> 创建分组
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        $(document).ready(function() {
+            // 自动生成编码建议
+            $('#Input_GroupName').on('blur', function() {
+                var groupName = $(this).val();
+                if (groupName && !$('#Input_GroupCode').val()) {
+                    // 将中文转换为拼音首字母大写（这里需要拼音库，简化版）
+                    var suggestedCode = groupName
+                        .replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '_')
+                        .toUpperCase()
+                        .replace(/_+/g, '_')
+                        .replace(/^_|_$/g, '');
+
+                    if (suggestedCode) {
+                        $('#Input_GroupCode').val(suggestedCode + '_GROUP');
+                    }
+                }
+            });
+
+            // 表单提交前的验证
+            $('form').submit(function(e) {
+                // 可以在这里添加自定义验证逻辑
+                var sortValue = $('#Input_Sort').val();
+                if (sortValue && (sortValue < 0 || sortValue > 9999)) {
+                    alert('排序值必须在0-9999之间');
+                    e.preventDefault();
+                    return false;
+                }
+                return true;
+            });
+
+            // 输入框获得焦点时的效果
+            $('.form-control').focus(function() {
+                $(this).parent().addClass('input-group-focus');
+            }).blur(function() {
+                $(this).parent().removeClass('input-group-focus');
+            });
+        });
+    </script>
+}
+
+@* <style> *@
+@*     .input-group-focus { *@
+@*         border-color: #86b7fe; *@
+@*         box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25); *@
+@*         border-radius: 0.375rem; *@
+@*         padding: 0.1rem; *@
+@*         transition: all 0.15s ease-in-out; *@
+@*     } *@
+
+@*     .form-control:focus { *@
+@*         border-color: #86b7fe; *@
+@*         box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25); *@
+@*     } *@
+
+@*     .card { *@
+@*         box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075); *@
+@*         border: 1px solid rgba(0, 0, 0, 0.125); *@
+@*     } *@
+
+@*         .card:hover { *@
+@*             box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15); *@
+@*             transition: box-shadow 0.3s ease-in-out; *@
+@*         } *@
+@* </style> *@
 

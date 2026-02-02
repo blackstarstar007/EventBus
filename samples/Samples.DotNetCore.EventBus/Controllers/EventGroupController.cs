@@ -40,6 +40,11 @@ namespace Samples.DotNetCore.EventBus.Controllers
             _redisService = redisService;
         }
 
+        /// <summary>
+        /// 事件分组-首页
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
         [HttpGet("Index")]
         public async Task<IActionResult> Index(EventGroupRequest request)
         {
@@ -63,6 +68,62 @@ namespace Samples.DotNetCore.EventBus.Controllers
             return View(new EventGroupViewModel() { Page = page });
         }
 
+        /// <summary>
+        /// 事件分组-新增
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
+        [HttpGet("Create")]
+        public async Task<IActionResult> Create()
+        {
+            await Task.CompletedTask;
+            return View();
+        }
 
+        /// <summary>
+        /// 事件分组-新增
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
+        [HttpPost("Create")]
+        public async Task<IActionResult> Create([FromForm] EventGroupCreateRequest request)
+        {
+            var model = new EventGroup
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                GroupCode = request.GroupCode,
+                GroupName = request.GroupName,
+                Sort = request.Sort,
+                Remark = request.Remark,
+                CreatedBy = "1",
+                CreatedName = "1",
+                CreatedTime = DateTime.Now
+            };
+            var result = await _db.Insertable<EventGroup>(model).ExecuteCommandAsync();
+            if (result <= 0)
+            {
+                ViewData["Error"] = "创建失败";
+                return View();
+            }
+            return Redirect("Index");
+        }
+
+
+        /// <summary>
+        /// 事件分组-删除
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
+        [HttpPost("Delete")]
+        public async Task<IActionResult> Delete(string id)
+        {
+            var result = await _db.Deleteable<EventGroup>(id).ExecuteCommandAsync();
+            if (result <= 0)
+            {
+                ViewData["Error"] = "删除失败";
+                return View();
+            }
+            return Redirect("Index");
+        }
     }
 }

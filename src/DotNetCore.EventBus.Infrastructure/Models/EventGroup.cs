@@ -55,5 +55,11 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         /// </summary>           
         [SugarColumn(ColumnName = "created_time")]
         public DateTime? CreatedTime { get; set; }
+
+        /// <summary>
+        /// 备注
+        /// </summary>
+        [SugarColumn(ColumnName = "remark")]
+        public string Remark { get; set; }
     }
 }

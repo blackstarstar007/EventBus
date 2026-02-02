@@ -115,13 +115,19 @@
     function jumpToPage() {
         var pageInput = document.getElementById('pageJumpInput');
         var page = parseInt(pageInput.value);
-        var totalPages = '@totalPages';
+        var totalPages = parseInt('@totalPages');
 
         if (isNaN(page) || page < 1) page = 1;
         if (page > totalPages) page = totalPages;
 
-        var url = '@GeneratePageUrl(1)';
-        window.location.href = url;
+        // 使用JavaScript直接构建URL
+        var currentUrl = window.location.href;
+        var url = new URL(currentUrl);
+
+        // 更新pageIndex参数（根据您的代码，您使用的是pageIndex而不是page）
+        url.searchParams.set('pageIndex', page);
+
+        window.location.href = url.toString();
     }
 
     // 按Enter键跳转
@@ -137,18 +143,18 @@
     {
         if (!string.IsNullOrEmpty(Model.RouteValues))
         {
-            return $"{Model.Controller}/{Model.Action}?{Model.RouteValues}&page={page}";
+            return $"{Model.Controller}/{Model.Action}?{Model.RouteValues}&pageIndex={page}";
         }
 
         if (!string.IsNullOrEmpty(Model.Action) && !string.IsNullOrEmpty(Model.Controller))
         {
             var area = string.IsNullOrEmpty(Model.Area) ? "" : $"/{Model.Area}";
-            return $"{area}/{Model.Controller}/{Model.Action}?page={page}";
+            return $"{area}/{Model.Controller}/{Model.Action}?pageIndex={page}";
         }
 
         // 默认使用当前URL，只修改page参数
         var query = System.Web.HttpUtility.ParseQueryString(Context.Request.QueryString.Value);
-        query["page"] = page.ToString();
+        query["pageIndex"] = page.ToString();
         return $"{Context.Request.Path}?{query}";
     }
 }

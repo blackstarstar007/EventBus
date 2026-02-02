@@ -5,7 +5,7 @@
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>@ViewData["Title"]</h2>
-        <a class="btn btn-primary">
+        <a class="btn btn-primary" href="Create">
             <i class="bi bi-plus-circle"></i> 添加分组
         </a>
     </div>
@@ -39,22 +39,7 @@
                     <table class="table table-hover">
                         <thead class="table-light">
                             <tr>
-                                <th>
-                                    @* <a   *@
-                                    @*    asp-route-sortOrder="@Model.NameSort" *@
-                                    @*    asp-route-currentFilter="@Model.CurrentFilter"> *@
-                                    @*     用户名 *@
-                                    @*     @if (Model.CurrentSort == "name_desc") *@
-                                    @*     { *@
-                                    @*         <i class="bi bi-sort-down"></i> *@
-                                    @*     } *@
-                                    @*     else *@
-                                    @*     { *@
-                                    @*         <i class="bi bi-sort-up"></i> *@
-                                    @*     } *@
-                                    @* </a> *@
-                                    ID
-                                </th>
+                                <th>ID</th>
                                 <th>事件分组编码</th>
                                 <th>事件分组名称</th>
                                 <th>创建时间</th>
@@ -69,9 +54,9 @@
                                     <td>
                                         @item.Id
                                     </td>
-                                    <td>@item.GroupCode</td>
+                                    <td><span class="badge bg-info">@item.GroupCode</span></td>
                                     <td>
-                                        <span class="badge bg-info">@item.GroupCode</span>
+                                        @item.GroupName
                                     </td>
                                     <td>@item.CreatedTime</td>
                                     <td>
@@ -115,7 +100,7 @@
                                                     </div>
                                                     <div class="modal-footer">
                                                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                                                        <form method="post">
+                                                        <form method="post" action="Delete">
                                                             <input type="hidden" name="id" value="@item.Id" />
                                                             <button type="submit" class="btn btn-danger">确认删除</button>
                                                         </form>
@@ -170,16 +155,16 @@
                 }
                 
                 if (confirm('确定要删除选中的 ' + selectedIds.length + ' 条记录吗？')) {
-                    // 执行批量删除
-                    // $.post('', {
-                    //     ids: selectedIds
-                    // }, function(response) {
-                    //     if (response.success) {
-                    //         location.reload();
-                    //     } else {
-                    //         alert('删除失败: ' + response.message);
-                    //     }
-                    // });
+                    执行批量删除
+                    $.post('Delete', {
+                        ids: selectedIds
+                    }, function(response) {
+                        if (response.success) {
+                            location.reload();
+                        } else {
+                            alert('删除失败: ' + response.message);
+                        }
+                    });
                 }
             });
         });
