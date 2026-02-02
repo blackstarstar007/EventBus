@@ -1,0 +1,154 @@
+﻿@model DotNetCore.EventBus.Infrastructure.Paged.PageParams
+@{
+    var totalPages = (int)Math.Ceiling(Model.TotalCount / (double)Model.PageSize);
+    var hasPrevious = Model.PageIndex > 1;
+    var hasNext = Model.PageIndex < totalPages;
+
+    // 计算页码范围（避免显示过多页码）
+    int startPage = Math.Max(1, Model.PageIndex - Model.MaxPageLinks / 2);
+    int endPage = Math.Min(totalPages, startPage + Model.MaxPageLinks - 1);
+
+    // 调整startPage确保显示MaxPageLinks个页码
+    if (endPage - startPage + 1 < Model.MaxPageLinks && startPage > 1)
+    {
+        startPage = Math.Max(1, endPage - Model.MaxPageLinks + 1);
+    }
+}
+
+@if (totalPages > 1)
+{
+    <nav aria-label="分页导航">
+        <ul class="pagination justify-content-center mb-2">
+            <!-- 首页 -->
+            <li class="page-item @(!hasPrevious ? "disabled" : "")">
+                <a class="page-link"
+                   href="@(hasPrevious ? GeneratePageUrl(1) : "javascript:void(0);")"
+                   aria-label="首页">
+                    <span aria-hidden="true">&laquo;&laquo;</span>
+                </a>
+            </li>
+
+            <!-- 上一页 -->
+            <li class="page-item @(!hasPrevious ? "disabled" : "")">
+                <a class="page-link"
+                   href="@(hasPrevious ? GeneratePageUrl(Model.PageIndex - 1) : "javascript:void(0);")"
+                   aria-label="上一页">
+                    <span aria-hidden="true">&laquo;</span>
+                </a>
+            </li>
+
+            <!-- 页码省略号（如果前面有省略） -->
+            @if (startPage > 1)
+            {
+                <li class="page-item disabled">
+                    <span class="page-link">...</span>
+                </li>
+            }
+
+            <!-- 页码链接 -->
+            @for (int i = startPage; i <= endPage; i++)
+            {
+                <li class="page-item @(i == Model.PageIndex ? "active" : "")">
+                    <a class="page-link" href="@GeneratePageUrl(i)">@i</a>
+                </li>
+            }
+
+            <!-- 页码省略号（如果后面有省略） -->
+            @if (endPage < totalPages)
+            {
+                <li class="page-item disabled">
+                    <span class="page-link">...</span>
+                </li>
+            }
+
+            <!-- 下一页 -->
+            <li class="page-item @(!hasNext ? "disabled" : "")">
+                <a class="page-link"
+                   href="@(hasNext ? GeneratePageUrl(Model.PageIndex + 1) : "javascript:void(0);")"
+                   aria-label="下一页">
+                    <span aria-hidden="true">&raquo;</span>
+                </a>
+            </li>
+
+            <!-- 末页 -->
+            <li class="page-item @(!hasNext ? "disabled" : "")">
+                <a class="page-link"
+                   href="@(hasNext ? GeneratePageUrl(totalPages) : "javascript:void(0);")"
+                   aria-label="末页">
+                    <span aria-hidden="true">&raquo;&raquo;</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+}
+
+<!-- 分页信息 -->
+@if (Model.ShowPageInfo && Model.TotalCount > 0)
+{
+    <div class="text-muted text-center">
+        @{
+            var startItem = (Model.PageIndex - 1) * Model.PageSize + 1;
+            var endItem = Math.Min(Model.PageIndex * Model.PageSize, Model.TotalCount);
+            var infoText = string.Format(Model.PageInfoFormat, startItem, endItem, Model.TotalCount);
+        }
+        @infoText
+
+        <!-- 页码跳转 -->
+        @if (totalPages > 1)
+        {
+            <div class="d-inline-block ms-3">
+                <span>跳转到：</span>
+                <input type="number"
+                       id="pageJumpInput"
+                       min="1"
+                       max="@totalPages"
+                       value="@Model.PageIndex"
+                       class="form-control form-control-sm d-inline-block"
+                       style="width: 70px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="jumpToPage()">GO</button>
+            </div>
+        }
+    </div>
+}
+
+<script>
+    function jumpToPage() {
+        var pageInput = document.getElementById('pageJumpInput');
+        var page = parseInt(pageInput.value);
+        var totalPages = '@totalPages';
+
+        if (isNaN(page) || page < 1) page = 1;
+        if (page > totalPages) page = totalPages;
+
+        var url = '@GeneratePageUrl(1)';
+        window.location.href = url;
+    }
+
+    // 按Enter键跳转
+    document.getElementById('pageJumpInput')?.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            jumpToPage();
+        }
+    });
+</script>
+
+@functions {
+    string GeneratePageUrl(int page)
+    {
+        if (!string.IsNullOrEmpty(Model.RouteValues))
+        {
+            return $"{Model.Controller}/{Model.Action}?{Model.RouteValues}&page={page}";
+        }
+
+        if (!string.IsNullOrEmpty(Model.Action) && !string.IsNullOrEmpty(Model.Controller))
+        {
+            var area = string.IsNullOrEmpty(Model.Area) ? "" : $"/{Model.Area}";
+            return $"{area}/{Model.Controller}/{Model.Action}?page={page}";
+        }
+
+        // 默认使用当前URL，只修改page参数
+        var query = System.Web.HttpUtility.ParseQueryString(Context.Request.QueryString.Value);
+        query["page"] = page.ToString();
+        return $"{Context.Request.Path}?{query}";
+    }
+}
