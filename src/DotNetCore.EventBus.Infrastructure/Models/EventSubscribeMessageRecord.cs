@@ -1,113 +1,96 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+﻿using SqlSugar;
 
 namespace DotNetCore.EventBus.Infrastructure.Models
 {
     ///<summary>
     /// 事件消息订阅者执行记录表
     ///</summary>
-    [Table("event_subscribe_message_record")]
+    [SugarTable("event_subscribe_message_record")]
+    [SugarIndex("idx_event_id", new[] { nameof(EventId), nameof(EventName), nameof(CreatedTime) }, new[] { OrderByType.Asc, OrderByType.Asc, OrderByType.Asc }, false)]
     public class EventSubscribeMessageRecord
     {
         /// <summary>
-        /// Desc:主键编号
-        /// Default:
-        /// Nullable:False
-        /// </summary>           
-        [Column("id")]
+        /// 主键编号
+        /// </summary>
+        [SugarColumn(ColumnName = "id", IsPrimaryKey = true, IsNullable = false, Length = 50)]
         public string Id { get; set; }
 
         /// <summary>
-        /// Desc: 事件消息id
-        /// Default:
-        /// Nullable:False
-        /// </summary>           
-        [Column("event_id")]
+        /// 事件消息id
+        /// </summary>
+        [SugarColumn(ColumnName = "event_id", IsNullable = true, Length = 50)]
         public string EventId { get; set; }
 
         /// <summary>
-        /// Desc:事件名称
-        /// Default:
-        /// Nullable:False
-        /// </summary>           
-        [Column("event_name")]
+        /// 事件名称
+        /// </summary>
+        [SugarColumn(ColumnName = "event_name", IsNullable = true, Length = 50)]
         public string EventName { get; set; }
 
         /// <summary>
-        /// Desc: 事件订阅者id
-        /// Default:
-        /// Nullable:False
-        /// </summary>           
-        [Column("subscribe_id")]
+        /// 事件订阅者id
+        /// </summary>
+        [SugarColumn(ColumnName = "subscribe_id", IsNullable = true, Length = 50)]
         public string SubscribeId { get; set; }
 
         /// <summary>
         /// 订阅者应用id
         /// </summary>
-        [Column("subscribe_client_id")]
+        [SugarColumn(ColumnName = "subscribe_client_id", IsNullable = true, Length = 50)]
         public string SubscribeClientId { get; set; }
 
         /// <summary>
-        /// Desc: 消息状态
-        /// Default:
-        /// Nullable:False
-        /// </summary>           
-        [Column("status")]
+        /// 消息状态
+        /// </summary>
+        [SugarColumn(ColumnName = "status", IsNullable = true)]
         public int? Status { get; set; }
 
         /// <summary>
         /// 请求url
         /// </summary>
-        [Column("request_url")]
+        [SugarColumn(ColumnName = "request_url", IsNullable = true, Length = 500)]
         public string RequestUrl { get; set; }
 
         /// <summary>
         /// 请求内容
         /// </summary>
-        [Column("request_content")]
+        [SugarColumn(ColumnName = "request_content", IsNullable = true, ColumnDataType = "text")]
         public string RequestContent { get; set; }
 
         /// <summary>
         /// 响应状态
         /// </summary>
-        [Column("response_status")]
+        [SugarColumn(ColumnName = "response_status", IsNullable = true)]
         public int? ResponseStatus { get; set; }
 
         /// <summary>
         /// 响应内容
         /// </summary>
-        [Column("response_content")]
+        [SugarColumn(ColumnName = "response_content", IsNullable = true, Length = 500)]
         public string ResponseContent { get; set; }
 
         /// <summary>
-        /// Desc: 备注
-        /// Default:
-        /// Nullable:False
-        /// </summary>           
-        [Column("remark")]
+        /// 备注
+        /// </summary>
+        [SugarColumn(ColumnName = "remark", IsNullable = true, ColumnDataType = "text")]
         public string Remark { get; set; }
 
         /// <summary>
-        /// Desc:创建人id
-        /// Default:
-        /// Nullable:True
-        /// </summary>           
-        [Column("created_by")]
+        /// 创建人id
+        /// </summary>
+        [SugarColumn(ColumnName = "created_by", IsNullable = true, Length = 20)]
         public string CreatedBy { get; set; }
 
         /// <summary>
-        /// Desc:创建人名称
-        /// Default:
-        /// Nullable:True
-        /// </summary>           
-        [Column("created_name")]
+        /// 创建人名称
+        /// </summary>
+        [SugarColumn(ColumnName = "created_name", IsNullable = true, Length = 20)]
         public string CreatedName { get; set; }
 
         /// <summary>
-        /// Desc:创建时间
-        /// Default:
-        /// Nullable:True
-        /// </summary>           
-        [Column("created_time")]
+        /// 创建时间
+        /// </summary>
+        [SugarColumn(ColumnName = "created_time", IsNullable = true)]
         public DateTime? CreatedTime { get; set; }
     }
 }

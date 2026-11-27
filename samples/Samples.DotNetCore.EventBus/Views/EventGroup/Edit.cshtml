@@ -1,0 +1,78 @@
+@model DotNetCore.EventBus.Infrastructure.Models.EventGroup
+@{
+    ViewData["Title"] = "编辑事件分组";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@ViewData["Title"]</h2>
+        <a href="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> 返回列表
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <form method="post" action="Edit">
+                        <input type="hidden" name="Id" value="@Model.Id" />
+                        @if (ViewData["Error"] != null)
+                        {
+                            <div class="alert alert-danger">@ViewData["Error"]</div>
+                        }
+
+                        <!-- 事件分组编码 -->
+                        <div class="mb-3">
+                            <label class="form-label">事件分组编码</label>
+                            <input class="form-control" name="GroupCode"
+                                   value="@Model.GroupCode"
+                                   placeholder="请输入事件分组编码，如：ORDER_EVENT" />
+                        </div>
+
+                        <!-- 事件分组名称 -->
+                        <div class="mb-3">
+                            <label class="form-label">事件分组名称</label>
+                            <input class="form-control" name="GroupName"
+                                   value="@Model.GroupName"
+                                   placeholder="请输入事件分组名称" />
+                        </div>
+
+                        <!-- 排序字段 -->
+                        <div class="mb-3">
+                            <label class="form-label">排序</label>
+                            <input class="form-control" name="Sort"
+                                   value="@Model.Sort"
+                                   placeholder="请输入排序值"
+                                   type="number" />
+                        </div>
+
+                        <!-- 备注（可选） -->
+                        <div class="mb-3">
+                            <label class="form-label">备注</label>
+                            <textarea class="form-control" name="Remark"
+                                      rows="3"
+                                      placeholder="请输入分组说明（可选）">@Model.Remark</textarea>
+                        </div>
+
+                        <!-- 按钮组 -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="Detail?id=@Model.Id" class="btn btn-outline-info me-md-2">
+                                <i class="bi bi-eye"></i> 查看
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle"></i> 保存
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

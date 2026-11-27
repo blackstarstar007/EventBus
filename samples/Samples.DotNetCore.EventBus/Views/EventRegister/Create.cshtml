@@ -1,0 +1,97 @@
+@{
+    ViewData["Title"] = "注册事件";
+    var selectedGroupCode = Context.Request.HasFormContentType ? Context.Request.Form["GroupCode"].ToString() : "";
+    var eventCode = Context.Request.HasFormContentType ? Context.Request.Form["EventCode"].ToString() : "";
+    var eventName = Context.Request.HasFormContentType ? Context.Request.Form["EventName"].ToString() : "";
+    var eventParams = Context.Request.HasFormContentType ? Context.Request.Form["EventParams"].ToString() : "";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@ViewData["Title"]</h2>
+        <a href="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> 返回列表
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <form method="post" action="Create">
+                        @if (ViewData["Error"] != null)
+                        {
+                            <div class="alert alert-danger">@ViewData["Error"]</div>
+                        }
+
+                        <!-- 事件分组 -->
+                        <div class="mb-3">
+                            <label class="form-label">事件分组</label>
+                            <select class="form-select" name="GroupCode" required>
+                                <option value="">请选择事件分组</option>
+                                @foreach (var group in (List<DotNetCore.EventBus.Infrastructure.Models.EventGroup>)ViewBag.Groups)
+                                {
+                                    <option value="@group.GroupCode" selected="@(selectedGroupCode == group.GroupCode)">
+                                        @group.GroupName（@group.GroupCode）
+                                    </option>
+                                }
+                            </select>
+                            <small class="form-text text-muted">
+                                如需新增分组，请前往 <a href="/EventGroup/Create">事件分组</a> 页面
+                            </small>
+                        </div>
+
+                        <!-- 事件编码 -->
+                        <div class="mb-3">
+                            <label class="form-label">事件编码</label>
+                            <input class="form-control" name="EventCode"
+                                   value="@eventCode"
+                                   placeholder="请输入事件编码，如：ORDER_CREATED" />
+                            <small class="form-text text-muted">
+                                事件编码需唯一，用于业务侧标识事件
+                            </small>
+                        </div>
+
+                        <!-- 事件名称 -->
+                        <div class="mb-3">
+                            <label class="form-label">事件名称</label>
+                            <input class="form-control" name="EventName"
+                                   value="@eventName"
+                                   placeholder="请输入事件名称，如：order.created" />
+                            <small class="form-text text-muted">
+                                事件名称需唯一，建议使用小写字母和点号组合，如：order.created、user.registered
+                            </small>
+                        </div>
+
+                        <!-- 事件参数 -->
+                        <div class="mb-3">
+                            <label class="form-label">事件参数</label>
+                            <textarea class="form-control" name="EventParams"
+                                      rows="4"
+                                      placeholder="请输入事件参数（可选）">@eventParams</textarea>
+                            <small class="form-text text-muted">
+                                可填写事件参数的说明或示例 JSON
+                            </small>
+                        </div>
+
+                        <!-- 按钮组 -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <button type="reset" class="btn btn-outline-secondary me-md-2">
+                                <i class="bi bi-arrow-clockwise"></i> 重置
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle"></i> 注册事件
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

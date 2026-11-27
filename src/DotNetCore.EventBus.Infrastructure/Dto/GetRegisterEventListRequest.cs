@@ -8,9 +8,19 @@ namespace DotNetCore.EventBus.Infrastructure.Dto;
 public class GetRegisterEventListRequest : BasePaging
 {
     /// <summary>
+    /// 事件编码
+    /// </summary>
+    public string EventCode { get; set; }
+
+    /// <summary>
     /// 事件名称
     /// </summary>
     public string EventName { get; set; }
+
+    /// <summary>
+    /// 事件分组编码
+    /// </summary>
+    public string GroupCode { get; set; }
 }
 
 ///<summary>
@@ -26,6 +36,13 @@ public class QueryRegisterEventListResponse
     public string Id { get; set; }
 
     /// <summary>
+    /// Desc:事件编码
+    /// Default:
+    /// Nullable:False
+    /// </summary>
+    public string EventCode { get; set; }
+
+    /// <summary>
     /// Desc:事件名称
     /// Default:
     /// Nullable:False
@@ -38,6 +55,20 @@ public class QueryRegisterEventListResponse
     /// Nullable:False
     /// </summary>
     public string EventParams { get; set; }
+
+    /// <summary>
+    /// Desc:事件分组编码
+    /// Default:
+    /// Nullable:True
+    /// </summary>
+    public string GroupCode { get; set; }
+
+    /// <summary>
+    /// Desc:事件分组名称
+    /// Default:
+    /// Nullable:True
+    /// </summary>
+    public string GroupName { get; set; }
 
     /// <summary>
     /// Desc:创建人id

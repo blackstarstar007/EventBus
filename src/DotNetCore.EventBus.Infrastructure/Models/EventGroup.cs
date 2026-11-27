@@ -1,65 +1,60 @@
-﻿using DotNetCore.EventBus.Infrastructure.Options;
-using SqlSugar;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using SqlSugar;
 
 namespace DotNetCore.EventBus.Infrastructure.Models
 {
-    /// <summary>
+    ///<summary>
     /// 事件分组
-    /// </summary>
-    [SugarTable($"dotnet_eventbus_event_group")]
+    ///</summary>
+    [SugarTable("event_group")]
+    [SugarIndex("idx_group_code", nameof(GroupCode), OrderByType.Asc, true)]
     public class EventGroup
     {
         /// <summary>
         /// 主键编号
-        /// </summary>           
-        [SugarColumn(IsPrimaryKey = true, ColumnName = "id")]
+        /// </summary>
+        [SugarColumn(ColumnName = "id", IsPrimaryKey = true, IsNullable = false, Length = 50)]
         public string Id { get; set; }
 
         /// <summary>
-        /// 分组名称
-        /// </summary>           
-        [SugarColumn(ColumnName = "group_code")]
+        /// 分组编码
+        /// </summary>
+        [SugarColumn(ColumnName = "group_code", IsNullable = true, Length = 50)]
         public string GroupCode { get; set; }
 
         /// <summary>
         /// 分组名称
-        /// </summary>           
-        [SugarColumn(ColumnName = "group_name")]
+        /// </summary>
+        [SugarColumn(ColumnName = "group_name", IsNullable = true, Length = 50)]
         public string GroupName { get; set; }
 
         /// <summary>
         /// 排序
         /// </summary>
-        [SugarColumn(ColumnName = "sort")]
+        [SugarColumn(ColumnName = "sort", IsNullable = false)]
         public int Sort { get; set; }
 
         /// <summary>
         /// 创建人id
-        /// </summary>           
-        [SugarColumn(ColumnName = "created_by")]
+        /// </summary>
+        [SugarColumn(ColumnName = "created_by", IsNullable = true, Length = 20)]
         public string CreatedBy { get; set; }
 
         /// <summary>
         /// 创建人名称
-        /// </summary>           
-        [SugarColumn(ColumnName = "created_name")]
+        /// </summary>
+        [SugarColumn(ColumnName = "created_name", IsNullable = true, Length = 20)]
         public string CreatedName { get; set; }
 
         /// <summary>
         /// 创建时间
-        /// </summary>           
-        [SugarColumn(ColumnName = "created_time")]
+        /// </summary>
+        [SugarColumn(ColumnName = "created_time", IsNullable = true)]
         public DateTime? CreatedTime { get; set; }
 
         /// <summary>
         /// 备注
         /// </summary>
-        [SugarColumn(ColumnName = "remark")]
+        [SugarColumn(ColumnName = "remark", IsNullable = true, ColumnDataType = "text")]
         public string Remark { get; set; }
     }
 }

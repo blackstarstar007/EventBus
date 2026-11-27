@@ -1,0 +1,24 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "command": {},
+  "plugin": [],
+  "model": "opencode/hy4-flash-free",
+  "default_agent": "build",
+  "username": "马磊",
+  "mode": {},
+  "agent": {},
+  "provider": {},
+  "mcp": {
+    "GitKraken": {
+      "type": "local",
+      "command": [
+        "c:\\Users\\马磊\\AppData\\Roaming\\Code\\User\\globalStorage\\eamodio.gitlens\\gk.exe",
+        "mcp",
+        "--host=opencode",
+        "--source=gitlens",
+        "--scheme=vscode"
+      ],
+      "enabled": true
+    }
+  }
+}

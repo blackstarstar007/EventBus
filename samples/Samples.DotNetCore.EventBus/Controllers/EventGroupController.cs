@@ -110,6 +110,100 @@ namespace Samples.DotNetCore.EventBus.Controllers
 
 
         /// <summary>
+        /// 事件分组-编辑
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        [HttpGet("Edit")]
+        public async Task<IActionResult> Edit(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return Redirect("Index");
+            }
+            var model = await _db.Queryable<EventGroup>()
+                .Where(x => x.Id == id)
+                .FirstAsync();
+            if (model == null)
+            {
+                return Redirect("Index");
+            }
+            return View(model);
+        }
+
+        /// <summary>
+        /// 事件分组-编辑
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
+        [HttpPost("Edit")]
+        public async Task<IActionResult> Edit([FromForm] EventGroupEditRequest request)
+        {
+            if (string.IsNullOrEmpty(request.Id))
+            {
+                return Redirect("Index");
+            }
+            var model = await _db.Queryable<EventGroup>()
+                .Where(x => x.Id == request.Id)
+                .FirstAsync();
+            if (model == null)
+            {
+                return Redirect("Index");
+            }
+            if (string.IsNullOrEmpty(request.GroupCode))
+            {
+                ViewData["Error"] = "分组编码不能为空";
+                return View(model);
+            }
+            if (string.IsNullOrEmpty(request.GroupName))
+            {
+                ViewData["Error"] = "分组名称不能为空";
+                return View(model);
+            }
+            var isExists = await _db.Queryable<EventGroup>()
+                .Where(x => x.GroupCode == request.GroupCode && x.Id != request.Id)
+                .AnyAsync();
+            if (isExists)
+            {
+                ViewData["Error"] = "分组编码已存在";
+                return View(model);
+            }
+            model.GroupCode = request.GroupCode;
+            model.GroupName = request.GroupName;
+            model.Sort = request.Sort;
+            model.Remark = request.Remark;
+            var result = await _db.Updateable(model).ExecuteCommandAsync();
+            if (result <= 0)
+            {
+                ViewData["Error"] = "保存失败";
+                return View(model);
+            }
+            return Redirect("Index");
+        }
+
+        /// <summary>
+        /// 事件分组-查看
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        [HttpGet("Detail")]
+        public async Task<IActionResult> Detail(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return Redirect("Index");
+            }
+            var model = await _db.Queryable<EventGroup>()
+                .Where(x => x.Id == id)
+                .FirstAsync();
+            if (model == null)
+            {
+                return Redirect("Index");
+            }
+            return View(model);
+        }
+
+        /// <summary>
         /// 事件分组-删除
         /// </summary>
         /// <param name="request"></param>

@@ -2,11 +2,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SqlSugar;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace DotNetCore.EventBus.Infrastructure.Sqlsugar
 {
@@ -17,14 +12,14 @@ namespace DotNetCore.EventBus.Infrastructure.Sqlsugar
         /// </summary>
         /// <param name="services"></param>
         /// <param name="configuration"></param>
-        /// <param name="dbName"></param>
         public static void AddSqlsugar(this IServiceCollection services, IConfiguration configuration)
         {
             var provider = services.BuildServiceProvider();
             var logger = provider.GetRequiredService<ILogger<ISqlSugarClient>>();
             var confList = new List<ConnectionConfig>();
             var dbConnectionString = configuration.GetSection("Mysql:ConnectionString").Get<string>();
-            
+            // 读取配置
+            var tablePrefix = configuration["EventBus:TopicPrefix"] ?? "";
             // 业务主库
             var connConfig1 = new ConnectionConfig()
             {
@@ -32,6 +27,16 @@ namespace DotNetCore.EventBus.Infrastructure.Sqlsugar
                 DbType = DbType.MySql,
                 ConnectionString = dbConnectionString,
                 IsAutoCloseConnection = true,
+                ConfigureExternalServices = new ConfigureExternalServices()
+                {
+                    EntityNameService = (type, entity) =>
+                    {
+                        if (!string.IsNullOrWhiteSpace(tablePrefix))
+                        {
+                            entity.DbTableName = tablePrefix + "_" + entity.DbTableName;
+                        }
+                    }
+                }
             };
             confList.Add(connConfig1);
 
