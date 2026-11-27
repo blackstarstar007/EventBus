@@ -224,50 +224,40 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            await LoadGroupsAsync(request.GroupCode);
-            ViewBag.SelectedEventCode = request.EventCode;
-            ViewBag.SelectedEventName = request.EventName;
             var isValidToken = request.IsValidToken ?? true;
             if (string.IsNullOrEmpty(request.GroupCode))
             {
-                ViewData["Error"] = "请选择事件分组";
-                return View(model);
+                return await EditErrorAsync("请选择事件分组", model, request);
             }
             if (string.IsNullOrEmpty(request.EventCode) || string.IsNullOrEmpty(request.EventName))
             {
-                ViewData["Error"] = "请选择要订阅的事件";
-                return View(model);
+                return await EditErrorAsync("请选择要订阅的事件", model, request);
             }
             var register = await _db.Queryable<RegisterEventList>()
                 .Where(x => x.GroupCode == request.GroupCode && x.EventCode == request.EventCode && x.EventName == request.EventName)
                 .FirstAsync();
             if (register == null)
             {
-                ViewData["Error"] = "所选事件不存在，请重新选择";
-                return View(model);
+                return await EditErrorAsync("所选事件不存在，请重新选择", model, request);
             }
             if (string.IsNullOrEmpty(request.ClientId))
             {
-                ViewData["Error"] = "订阅应用id不能为空";
-                return View(model);
+                return await EditErrorAsync("订阅应用id不能为空", model, request);
             }
             if (string.IsNullOrEmpty(request.ApiUrl))
             {
-                ViewData["Error"] = "回调api地址不能为空";
-                return View(model);
+                return await EditErrorAsync("回调api地址不能为空", model, request);
             }
             if (isValidToken && string.IsNullOrEmpty(request.TokenUrl))
             {
-                ViewData["Error"] = "获取token地址不能为空";
-                return View(model);
+                return await EditErrorAsync("获取token地址不能为空", model, request);
             }
             var isExists = await _db.Queryable<SubscribeEventList>()
                 .Where(x => x.ClientId == request.ClientId && x.EventName == request.EventName && x.Id != request.Id)
                 .AnyAsync();
             if (isExists)
             {
-                ViewData["Error"] = "请勿重复订阅";
-                return View(model);
+                return await EditErrorAsync("请勿重复订阅", model, request);
             }
 
             var oldEventName = model.EventName;
@@ -289,8 +279,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             var result = await _db.Updateable(model).ExecuteCommandAsync();
             if (result <= 0)
             {
-                ViewData["Error"] = "保存失败";
-                return View(model);
+                return await EditErrorAsync("保存失败", model, request);
             }
             await RemoveCacheAsync(oldEventName, request.EventName);
             return Redirect("Index");
@@ -343,6 +332,15 @@ namespace Samples.DotNetCore.EventBus.Controllers
             return Redirect("Index");
         }
 
+        private async Task<IActionResult> EditErrorAsync(string error, SubscribeEventList model, SubscribeEventListEditRequest request)
+        {
+            await LoadGroupsAsync(request.GroupCode);
+            ViewBag.SelectedEventCode = request.EventCode;
+            ViewBag.SelectedEventName = request.EventName;
+            ViewData["Error"] = error;
+            return View(model);
+        }
+
         private async Task LoadGroupsAsync(string selectedGroupCode = "")
         {
             ViewBag.Groups = await _db.Queryable<EventGroup>()
@@ -353,11 +351,16 @@ namespace Samples.DotNetCore.EventBus.Controllers
 
         private async Task RemoveCacheAsync(params string[] eventNames)
         {
-            foreach (var eventName in eventNames.Where(x => !string.IsNullOrEmpty(x)).Distinct())
-            {
-                await _redisService.RemoveAsync($"{CacheKeyConstant.Prefix}:EventBus:{eventName}");
-                await _redisService.RemoveAsync($"{CacheKeyConstant.Prefix}:EventBus:SubscribeEventList_{eventName}");
-            }
+            var keys = eventNames
+                .Where(x => !string.IsNullOrEmpty(x))
+                .Distinct()
+                .SelectMany(eventName => new[]
+                {
+                    $"{CacheKeyConstant.Prefix}:EventBus:{eventName}",
+                    $"{CacheKeyConstant.Prefix}:EventBus:SubscribeEventList_{eventName}"
+                })
+                .ToArray();
+            await _redisService.RemoveAsync(keys);
         }
     }
 }

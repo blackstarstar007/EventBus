@@ -17,7 +17,7 @@ namespace DotNetCore.EventBus.Infrastructure.Redis
     {
         Task<T> GetAsync<T>(string key);
         Task SetAsync<T>(string key, T value, TimeSpan expiry);
-        Task<bool> RemoveAsync(string key);
+        Task<bool> RemoveAsync(params string[] keys);
         Task<bool> ExistsAsync(string key);
         Task<long> IncrementAsync(string key);
         Task<bool> LockTakeAsync(string key, string value, TimeSpan expiry);
@@ -81,16 +81,28 @@ namespace DotNetCore.EventBus.Infrastructure.Redis
             }
         }
 
-        public async Task<bool> RemoveAsync(string key)
+        public async Task<bool> RemoveAsync(params string[] keys)
         {
+            if (keys == null || keys.Length == 0)
+                return false;
+
             try
             {
+                var redisKeys = keys
+                    .Where(x => !string.IsNullOrEmpty(x))
+                    .Select(x => (RedisKey)BuildKey(x))
+                    .Distinct()
+                    .ToArray();
+                if (redisKeys.Length == 0)
+                    return false;
+
                 var db = _connectionMultiplexer.GetDatabase();
-                return await db.KeyDeleteAsync(BuildKey(key));
+                await db.KeyDeleteAsync(redisKeys, CommandFlags.FireAndForget);
+                return true;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Redis删除数据失败 Key: {Key}", key);
+                _logger.LogError(ex, "Redis删除数据失败 Key: {Keys}", string.Join(",", keys));
                 return false;
             }
         }
