@@ -49,6 +49,14 @@
                         <i class="bi bi-inbox"></i><span>消息列表</span>
                     </a>
                 </nav>
+
+                <div class="app-nav-label">系统管理</div>
+                <nav class="app-nav">
+                    <a class="app-nav-link @(currentController == "Application" ? "active" : "")"
+                       asp-area="" asp-controller="Application" asp-action="Index">
+                        <i class="bi bi-app-indicator"></i><span>应用管理</span>
+                    </a>
+                </nav>
             </div>
 
             <div class="app-sidebar-footer">
