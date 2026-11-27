@@ -1,66 +1,140 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Samples.DotNetCore.EventBus</title>
+    <title>@ViewData["Title"] - EventBus 管理后台</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Samples.DotNetCore.EventBus.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Samples.DotNetCore.EventBus</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        @* <li class="nav-item"> *@
-                        @*     <a class="nav-link text-dark" asp-area="" asp-controller="Eventbus" asp-action="Index">Eventbus</a> *@
-                        @* </li> *@
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="EventGroup" asp-action="Index">事件分组</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="EventRegister" asp-action="Index">事件注册</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="EventSubscribe" asp-action="Index">事件订阅</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="EventMessage" asp-action="Index">消息列表</a>
-                        </li>
-                        @* <li class="nav-item"> *@
-                        @*     <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a> *@
-                        @* </li> *@
-                    </ul>
+    @{
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var pageTitle = ViewData["Title"]?.ToString() ?? "概览";
+    }
+    <div class="app-shell">
+        <aside class="app-sidebar" id="appSidebar">
+            <a class="app-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                <span class="app-brand-icon"><i class="bi bi-lightning-charge-fill"></i></span>
+                <span>EventBus<small>管理后台</small></span>
+            </a>
+
+            <div class="app-sidebar-scroll">
+                <div class="app-nav-label">工作台</div>
+                <nav class="app-nav">
+                    <a class="app-nav-link @(currentController == "Home" ? "active" : "")"
+                       asp-area="" asp-controller="Home" asp-action="Index">
+                        <i class="bi bi-grid-1x2-fill"></i><span>概览</span>
+                    </a>
+                </nav>
+
+                <div class="app-nav-label">事件管理</div>
+                <nav class="app-nav">
+                    <a class="app-nav-link @(currentController == "EventGroup" ? "active" : "")"
+                       asp-area="" asp-controller="EventGroup" asp-action="Index">
+                        <i class="bi bi-diagram-3"></i><span>事件分组</span>
+                    </a>
+                    <a class="app-nav-link @(currentController == "EventRegister" ? "active" : "")"
+                       asp-area="" asp-controller="EventRegister" asp-action="Index">
+                        <i class="bi bi-journal-check"></i><span>事件注册</span>
+                    </a>
+                    <a class="app-nav-link @(currentController == "EventSubscribe" ? "active" : "")"
+                       asp-area="" asp-controller="EventSubscribe" asp-action="Index">
+                        <i class="bi bi-bell"></i><span>事件订阅</span>
+                    </a>
+                    <a class="app-nav-link @(currentController == "EventMessage" ? "active" : "")"
+                       asp-area="" asp-controller="EventMessage" asp-action="Index">
+                        <i class="bi bi-inbox"></i><span>消息列表</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="app-sidebar-footer">
+                <div class="app-user">
+                    <span class="app-avatar">A</span>
+                    <div>
+                        <div class="app-user-name">管理员</div>
+                        <div class="app-user-role">系统管理员</div>
+                    </div>
                 </div>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
+        </aside>
+
+        <div class="app-main">
+            <header class="app-topbar">
+                <button class="app-sidebar-toggle" type="button" id="sidebarToggle" aria-label="切换菜单">
+                    <i class="bi bi-list"></i>
+                </button>
+                <div class="app-topbar-title">
+                    <div class="app-topbar-subtitle">EventBus / @currentController</div>
+                    <h1 class="app-topbar-heading">@pageTitle</h1>
+                </div>
+                <div class="app-topbar-actions">
+                    <span class="app-env-badge"><span class="dot"></span> 运行环境</span>
+                    <span class="app-avatar app-avatar-sm">A</span>
+                </div>
+            </header>
+
+            <main class="app-content" role="main">
+                @RenderBody()
+            </main>
+
+            <footer class="app-footer">
+                &copy; @DateTime.Now.Year EventBus 管理后台
+            </footer>
+        </div>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; @DateTime.Now.Year - Samples.DotNetCore.EventBus - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <div class="app-backdrop" id="appBackdrop"></div>
+
+    <div class="app-loading" id="appLoading">
+        <div class="app-loading-card">
+            <span class="spinner-border"></span>
+            <span class="app-loading-text">正在保存...</span>
         </div>
-    </footer>
+    </div>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var toggle = document.getElementById('sidebarToggle');
+            var backdrop = document.getElementById('appBackdrop');
+            function closeSidebar() { document.body.classList.remove('sidebar-open'); }
+            toggle.addEventListener('click', function () {
+                document.body.classList.toggle('sidebar-open');
+            });
+            backdrop.addEventListener('click', closeSidebar);
+            document.querySelectorAll('.app-nav-link').forEach(function (link) {
+                link.addEventListener('click', closeSidebar);
+            });
+
+            document.addEventListener('submit', function (e) {
+                var form = e.target;
+                var saveButton = form.querySelector('.btn-save');
+                if (!saveButton) return;
+                if (saveButton.disabled) {
+                    e.preventDefault();
+                    return;
+                }
+                saveButton.disabled = true;
+                var loading = document.getElementById('appLoading');
+                var text = loading.querySelector('.app-loading-text');
+                text.textContent = '正在保存...';
+                loading.classList.add('show');
+            });
+
+            window.addEventListener('pageshow', function () {
+                document.getElementById('appLoading').classList.remove('show');
+                document.querySelectorAll('.btn-save').forEach(function (button) {
+                    button.disabled = false;
+                });
+            });
+        })();
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
