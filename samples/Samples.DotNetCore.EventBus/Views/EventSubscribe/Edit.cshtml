@@ -1,0 +1,202 @@
+@model DotNetCore.EventBus.Infrastructure.Models.SubscribeEventList
+@{
+    ViewData["Title"] = "编辑订阅事件";
+    var groups = (List<DotNetCore.EventBus.Infrastructure.Models.EventGroup>)ViewBag.Groups;
+    var selectedGroupCode = (ViewBag.SelectedGroupCode as string) ?? "";
+    var selectedEventCode = (ViewBag.SelectedEventCode as string) ?? Model.EventCode;
+    var selectedEventName = (ViewBag.SelectedEventName as string) ?? Model.EventName;
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@ViewData["Title"]</h2>
+        <a href="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> 返回列表
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+            <div class="card">
+                <div class="card-body">
+                    <form method="post" action="Edit">
+                        <input type="hidden" name="Id" value="@Model.Id" />
+                        @if (ViewData["Error"] != null)
+                        {
+                            <div class="alert alert-danger">@ViewData["Error"]</div>
+                        }
+
+                        <!-- 逐级选择：事件分组 -> 注册事件 -->
+                        <div class="mb-3">
+                            <label class="form-label">事件分组</label>
+                            <select class="form-select" id="GroupCode" name="GroupCode">
+                                <option value="">请选择事件分组</option>
+                                @foreach (var group in groups)
+                                {
+                                    <option value="@group.GroupCode" selected="@(selectedGroupCode == group.GroupCode)">
+                                        @group.GroupName（@group.GroupCode）
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">注册事件</label>
+                            <select class="form-select" id="EventSelect" disabled>
+                                <option value="">请先选择事件分组</option>
+                            </select>
+                            <small class="form-text text-muted">
+                                事件编码和事件名称从所选分组下的注册事件自动带入
+                            </small>
+                            <input type="hidden" id="EventCode" name="EventCode" value="@selectedEventCode" />
+                            <input type="hidden" id="EventName" name="EventName" value="@selectedEventName" />
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">应用类别</label>
+                                <select class="form-select" name="ClientType">
+                                    <option value="0" selected="@(Model.ClientType == 0)">内部应用</option>
+                                    <option value="1" selected="@(Model.ClientType == 1)">外部应用</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">订阅应用id</label>
+                                <input class="form-control" name="ClientId" value="@Model.ClientId" />
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">订阅应用密钥</label>
+                                <input class="form-control" name="ClientSecret" value="@Model.ClientSecret" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">认证方式</label>
+                                <select class="form-select" name="AuthType">
+                                    <option value="0" selected="@(Model.AuthType == 0)">OAuth2</option>
+                                    <option value="1" selected="@(Model.AuthType == 1)">SignMd5</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">回调api地址</label>
+                            <input class="form-control" name="ApiUrl" value="@Model.ApiUrl" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">获取token地址</label>
+                            <input class="form-control" name="TokenUrl" value="@Model.TokenUrl" />
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">token缓存时间（秒）</label>
+                                <input type="number" class="form-control" name="TokenCacheDuration"
+                                       value="@Model.TokenCacheDuration" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">请求超时（秒）</label>
+                                <input type="number" class="form-control" name="ApiTimeout"
+                                       value="@Model.ApiTimeout" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">是否验证token</label>
+                                <select class="form-select" name="IsValidToken">
+                                    <option value="true" selected="@(Model.IsValidToken == true)">是</option>
+                                    <option value="false" selected="@(Model.IsValidToken == false)">否</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">备注</label>
+                            <textarea class="form-control" name="Remark" rows="3">@Model.Remark</textarea>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="Detail?id=@Model.Id" class="btn btn-outline-info me-md-2">
+                                <i class="bi bi-eye"></i> 查看
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle"></i> 保存
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        (function () {
+            var groupSelect = document.getElementById('GroupCode');
+            var eventSelect = document.getElementById('EventSelect');
+            var codeInput = document.getElementById('EventCode');
+            var nameInput = document.getElementById('EventName');
+            var initialEventCode = @Json.Serialize(selectedEventCode);
+
+            function clearSelection() {
+                eventSelect.value = '';
+                codeInput.value = '';
+                nameInput.value = '';
+            }
+
+            function selectByCode(code) {
+                var options = Array.prototype.slice.call(eventSelect.options);
+                var option = options.find(function (o) { return o.value === code; });
+                if (option) {
+                    eventSelect.value = code;
+                    codeInput.value = option.value;
+                    nameInput.value = option.getAttribute('data-event-name') || '';
+                } else {
+                    clearSelection();
+                }
+            }
+
+            function updateHidden() {
+                var option = eventSelect.options[eventSelect.selectedIndex];
+                if (option && option.value) {
+                    codeInput.value = option.value;
+                    nameInput.value = option.getAttribute('data-event-name') || '';
+                } else {
+                    clearSelection();
+                }
+            }
+
+            async function loadEvents() {
+                var groupCode = groupSelect.value;
+                eventSelect.innerHTML = '';
+                var placeholder = document.createElement('option');
+                placeholder.value = '';
+                placeholder.textContent = groupCode ? '请选择注册事件' : '请先选择事件分组';
+                eventSelect.appendChild(placeholder);
+                eventSelect.disabled = !groupCode;
+                clearSelection();
+                if (!groupCode) return;
+
+                var response = await fetch('/EventSubscribe/GetRegisterEvents?groupCode=' + encodeURIComponent(groupCode));
+                if (!response.ok) return;
+                var list = await response.json();
+                list.forEach(function (ev) {
+                    var option = document.createElement('option');
+                    option.value = ev.eventCode || '';
+                    option.setAttribute('data-event-name', ev.eventName || '');
+                    option.textContent = (ev.eventName || '') + '（' + (ev.eventCode || '') + '）';
+                    eventSelect.appendChild(option);
+                });
+                selectByCode(initialEventCode);
+            }
+
+            groupSelect.addEventListener('change', loadEvents);
+            eventSelect.addEventListener('change', updateHidden);
+            loadEvents();
+        })();
+    </script>
+}

@@ -8,6 +8,11 @@ namespace DotNetCore.EventBus.Infrastructure.Dto;
 public class GetSubscribeListRequest : BasePaging
 {
     /// <summary>
+    /// 事件编码
+    /// </summary>
+    public string EventCode { get; set; }
+
+    /// <summary>
     /// 应用id
     /// </summary>
     public string ClientId { get; set; }
@@ -26,6 +31,11 @@ public class QuerySubscribeEventListResponse
     /// Nullable:False
     /// </summary>
     public string Id { get; set; }
+
+    /// <summary>
+    /// 事件编码
+    /// </summary>
+    public string EventCode { get; set; }
 
     /// <summary>
     /// Desc:事件名称
@@ -54,6 +64,16 @@ public class QuerySubscribeEventListResponse
     /// Nullable:False
     /// </summary>   
     public int? ClientType { get; set; }
+
+    /// <summary>
+    /// 认证方式，0：OAuth2，1：SignMd5
+    /// </summary>
+    public int? AuthType { get; set; }
+
+    /// <summary>
+    /// api请求超时时间（秒）
+    /// </summary>
+    public int? ApiTimeout { get; set; }
 
     /// <summary>
     /// Desc:事件订阅应用获取token地址
@@ -131,4 +151,9 @@ public class QuerySubscribeEventListResponse
     /// Nullable:True
     /// </summary>
     public string Remark { get; set; }
+
+    /// <summary>
+    /// 扩展字段
+    /// </summary>
+    public string Extend { get; set; }
 }

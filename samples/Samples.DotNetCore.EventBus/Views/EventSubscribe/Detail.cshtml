@@ -1,0 +1,76 @@
+@model DotNetCore.EventBus.Infrastructure.Models.SubscribeEventList
+@{
+    ViewData["Title"] = "订阅事件详情";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@ViewData["Title"]</h2>
+        <a href="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> 返回列表
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+            <div class="card">
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">主键编号</dt>
+                        <dd class="col-sm-8">@Model.Id</dd>
+
+                        <dt class="col-sm-4">事件编码</dt>
+                        <dd class="col-sm-8">@Model.EventCode</dd>
+
+                        <dt class="col-sm-4">事件名称</dt>
+                        <dd class="col-sm-8"><span class="badge bg-info">@Model.EventName</span></dd>
+
+                        <dt class="col-sm-4">订阅应用id</dt>
+                        <dd class="col-sm-8"><span class="badge bg-secondary">@Model.ClientId</span></dd>
+
+                        <dt class="col-sm-4">应用类别</dt>
+                        <dd class="col-sm-8">@(Model.ClientType == 1 ? "外部应用" : "内部应用")</dd>
+
+                        <dt class="col-sm-4">订阅应用密钥</dt>
+                        <dd class="col-sm-8">@Model.ClientSecret</dd>
+
+                        <dt class="col-sm-4">认证方式</dt>
+                        <dd class="col-sm-8">@(Model.AuthType == 1 ? "SignMd5" : "OAuth2")</dd>
+
+                        <dt class="col-sm-4">回调api地址</dt>
+                        <dd class="col-sm-8">@Model.ApiUrl</dd>
+
+                        <dt class="col-sm-4">获取token地址</dt>
+                        <dd class="col-sm-8">@Model.TokenUrl</dd>
+
+                        <dt class="col-sm-4">token缓存时间（秒）</dt>
+                        <dd class="col-sm-8">@Model.TokenCacheDuration</dd>
+
+                        <dt class="col-sm-4">请求超时（秒）</dt>
+                        <dd class="col-sm-8">@Model.ApiTimeout</dd>
+
+                        <dt class="col-sm-4">是否验证token</dt>
+                        <dd class="col-sm-8">@(Model.IsValidToken == true ? "是" : "否")</dd>
+
+                        <dt class="col-sm-4">备注</dt>
+                        <dd class="col-sm-8">@Model.Remark</dd>
+
+                        <dt class="col-sm-4">创建时间</dt>
+                        <dd class="col-sm-8">@Model.CreatedTime</dd>
+
+                        <dt class="col-sm-4">修改时间</dt>
+                        <dd class="col-sm-8">@Model.ModifiedTime</dd>
+
+                        <dt class="col-sm-4">扩展字段</dt>
+                        <dd class="col-sm-8">@Model.Extend</dd>
+                    </dl>
+                </div>
+                <div class="card-footer d-flex justify-content-end">
+                    <a href="Edit?id=@Model.Id" class="btn btn-primary">
+                        <i class="bi bi-pencil"></i> 编辑
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

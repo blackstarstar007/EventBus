@@ -1,8 +1,138 @@
-﻿@{
-    ViewData["Title"] = "Event Index";
+﻿@model DotNetCore.EventBus.Infrastructure.ViewModel.SubscribeEventListViewModel
+@{
+    ViewData["Title"] = "订阅事件";
 }
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@ViewData["Title"]</h2>
+        <a class="btn btn-primary" href="Create">
+            <i class="bi bi-plus-circle"></i> 新增订阅
+        </a>
+    </div>
 
-<div class="text-center">
-    <h1 class="display-4">订阅事件</h1>
-    <p>Learn about <a href="https://docs.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+    <!-- 搜索框 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <input type="text" class="form-control"
+                           name="EventCode"
+                           value="@Context.Request.Query["EventCode"]"
+                           placeholder="搜索事件编码..." />
+                </div>
+                <div class="col-md-3">
+                    <input type="text" class="form-control"
+                           name="EventName"
+                           value="@Context.Request.Query["EventName"]"
+                           placeholder="搜索事件名称..." />
+                </div>
+                <div class="col-md-3">
+                    <input type="text" class="form-control"
+                           name="ClientId"
+                           value="@Context.Request.Query["ClientId"]"
+                           placeholder="搜索订阅应用id..." />
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-search"></i> 搜索
+                    </button>
+                    <a class="btn btn-outline-secondary" href="Index">重置</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 数据表格 -->
+    <div class="card">
+        <div class="card-body">
+            @if (Model.Page.Items.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>事件编码</th>
+                                <th>事件名称</th>
+                                <th>订阅应用</th>
+                                <th>回调地址</th>
+                                <th>验证Token</th>
+                                <th>创建时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Page.Items)
+                            {
+                                <tr>
+                                    <td>@item.Id</td>
+                                    <td>@item.EventCode</td>
+                                    <td><span class="badge bg-info">@item.EventName</span></td>
+                                    <td>
+                                        <span class="badge bg-secondary">@item.ClientId</span>
+                                        <div class="text-muted small">@item.ClientType</div>
+                                    </td>
+                                    <td>@item.ApiUrl</td>
+                                    <td>@(item.IsValidToken == true ? "是" : "否")</td>
+                                    <td>@item.CreatedTime</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a class="btn btn-outline-info" title="查看" href="Detail?id=@item.Id">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a class="btn btn-outline-primary" title="编辑" href="Edit?id=@item.Id">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <button type="button"
+                                                    class="btn btn-outline-danger"
+                                                    title="删除"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#deleteModal-@item.Id">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+
+                                        <!-- 删除确认模态框 -->
+                                        <div class="modal fade" id="deleteModal-@item.Id" tabindex="-1">
+                                            <div class="modal-dialog">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">确认删除</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        确定要删除应用 <strong>@item.ClientId</strong> 对事件 <strong>@item.EventName</strong> 的订阅吗？
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                                        <form method="post" action="Delete">
+                                                            <input type="hidden" name="id" value="@item.Id" />
+                                                            <button type="submit" class="btn btn-danger">确认删除</button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @await Html.PartialAsync("_Pagination", Model.Page)
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox display-1 text-muted"></i>
+                    <h4 class="mt-3">暂无数据</h4>
+                    <p class="text-muted">没有找到匹配的记录</p>
+                    <a class="btn btn-primary mt-2" href="Create">
+                        <i class="bi bi-plus-circle"></i> 新增第一条订阅
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
 </div>
