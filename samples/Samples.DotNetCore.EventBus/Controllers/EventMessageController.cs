@@ -1,4 +1,5 @@
 ﻿using DotNetCore.EventBus.Infrastructure.Dto;
+using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Kafka;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Models.Enums;
@@ -73,6 +74,125 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .ToPageListAsync(request.PageIndex, request.PageSize, total);
             var page = new PaginationViewModel<EventPublishMessageRecordResponse>(request.PageIndex, request.PageSize, data, total);
             return View(new EventMessageListViewModel() { Page = page });
+        }
+
+        /// <summary>
+        /// 新增消息
+        /// </summary>
+        [HttpGet("Create")]
+        public async Task<IActionResult> Create()
+        {
+            await LoadRegisterEventsAsync();
+            await LoadApplicationsAsync();
+            return View(new EventMessageCreateRequest());
+        }
+
+        /// <summary>
+        /// 新增消息
+        /// </summary>
+        [HttpPost("Create")]
+        public async Task<IActionResult> Create([FromForm] EventMessageCreateRequest request)
+        {
+            await LoadRegisterEventsAsync(request.EventName);
+            await LoadApplicationsAsync(request.ClientId);
+
+            if (string.IsNullOrEmpty(request.ClientId))
+            {
+                ViewData["Error"] = "请选择发布应用";
+                return View(request);
+            }
+            if (string.IsNullOrEmpty(request.EventName))
+            {
+                ViewData["Error"] = "请选择事件";
+                return View(request);
+            }
+            var register = await _db.Queryable<RegisterEventList>()
+                .Where(x => x.EventName == request.EventName)
+                .FirstAsync();
+            if (register == null)
+            {
+                ViewData["Error"] = "所选事件不存在，请重新选择";
+                return View(request);
+            }
+            if (string.IsNullOrWhiteSpace(request.EventData))
+            {
+                ViewData["Error"] = "事件数据不能为空";
+                return View(request);
+            }
+
+            var model = new EventPublishMessageRecord()
+            {
+                Id = IdGenerateExtension.NewSequentialGuid(),
+                ClientId = request.ClientId,
+                EventId = string.IsNullOrWhiteSpace(request.EventId)
+                    ? IdGenerateExtension.NewSequentialGuid()
+                    : request.EventId.Trim(),
+                EventCode = register.EventCode,
+                EventName = register.EventName,
+                EventData = request.EventData,
+                Status = (int)EventStatusEnums.Unprocessed,
+                TryCount = 0,
+                Remark = request.Remark,
+                CreatedBy = "1",
+                CreatedName = "1",
+                CreatedTime = DateTime.Now,
+            };
+            var result = await _db.Insertable(model).ExecuteCommandAsync();
+            if (result <= 0)
+            {
+                ViewData["Error"] = "创建失败";
+                return View(request);
+            }
+
+            var topicName = $"{_kafkaOptions.Value.TopicPrefix}_{register.EventName}";
+            var message = new EventBusPublishRequest()
+            {
+                ClientId = model.ClientId,
+                EventId = model.EventId,
+                EventName = model.EventName,
+                EventData = model.EventData,
+            };
+            var produced = await _kafkaProduceClient.Produce(topicName, message);
+            if (!produced)
+            {
+                _logger.LogError("【事件消息】，新增消息推送失败，消息id：{EventId}", model.EventId);
+                await _db.Updateable<EventPublishMessageRecord>()
+                    .SetColumns(x => x.Status == (int)EventStatusEnums.Failed)
+                    .SetColumns(x => x.Remark == "消息推送失败，可在列表中重试")
+                    .Where(x => x.Id == model.Id)
+                    .ExecuteCommandAsync();
+                TempData["Error"] = "消息记录已创建，但推送失败，可在列表中重试";
+                return Redirect("Index");
+            }
+            TempData["Success"] = "消息已发布";
+            return Redirect("Index");
+        }
+
+        /// <summary>
+        /// 删除消息及其订阅执行记录
+        /// </summary>
+        [HttpPost("Delete")]
+        public async Task<IActionResult> Delete(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return Redirect("Index");
+            }
+            var record = await _db.Queryable<EventPublishMessageRecord>()
+                .Where(x => x.Id == id)
+                .FirstAsync();
+            if (record == null)
+            {
+                return Redirect("Index");
+            }
+            await _db.Deleteable<EventSubscribeMessageRecord>()
+                .Where(x => x.EventId == record.EventId)
+                .ExecuteCommandAsync();
+            await _db.Deleteable<EventPublishMessageRecord>()
+                .Where(x => x.Id == id)
+                .ExecuteCommandAsync();
+            TempData["Success"] = "消息已删除";
+            return Redirect("Index");
         }
 
         /// <summary>
@@ -197,6 +317,23 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .ExecuteCommandAsync();
             TempData["Success"] = "已重新推送消息，等待订阅应用处理";
             return Redirect("Index");
+        }
+
+        private async Task LoadRegisterEventsAsync(string selectedEventName = "")
+        {
+            ViewBag.RegisterEvents = await _db.Queryable<RegisterEventList>()
+                .OrderBy(x => x.GroupCode)
+                .OrderBy(x => x.EventName)
+                .ToListAsync();
+            ViewBag.SelectedEventName = selectedEventName;
+        }
+
+        private async Task LoadApplicationsAsync(string selectedClientId = "")
+        {
+            ViewBag.Applications = await _db.Queryable<Applications>()
+                .OrderBy(x => x.ClientId)
+                .ToListAsync();
+            ViewBag.SelectedClientId = selectedClientId;
         }
     }
 }

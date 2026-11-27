@@ -5,9 +5,14 @@
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>@ViewData["Title"]</h2>
-        <a class="btn btn-view" href="SubscribeRecords">
-            <i class="bi bi-list-check"></i> 订阅执行记录
-        </a>
+        <div>
+            <a class="btn btn-view me-2" href="SubscribeRecords">
+                <i class="bi bi-list-check"></i> 订阅执行记录
+            </a>
+            <a class="btn btn-add" href="Create">
+                <i class="bi bi-plus-circle"></i> 新增消息
+            </a>
+        </div>
     </div>
 
     @if (TempData["Error"] != null)
@@ -130,6 +135,13 @@
                                                     data-bs-target="#retryModal-@item.Id">
                                                 <i class="bi bi-arrow-repeat"></i>
                                             </button>
+                                            <button type="button"
+                                                    class="btn btn-table-action btn-delete"
+                                                    title="删除"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#deleteModal-@item.Id">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
                                         </div>
 
                                         <!-- 重试确认模态框 -->
@@ -149,6 +161,29 @@
                                                         <form method="post" action="Retry">
                                                             <input type="hidden" name="id" value="@item.Id" />
                                                             <button type="submit" class="btn btn-save">确认重试</button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- 删除确认模态框 -->
+                                        <div class="modal fade" id="deleteModal-@item.Id" tabindex="-1">
+                                            <div class="modal-dialog">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">确认删除</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        确定要删除消息 <strong>@item.EventName</strong>（事件id：@item.EventId）吗？
+                                                        该消息下的订阅执行记录也会一并删除。
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-reset" data-bs-dismiss="modal">取消</button>
+                                                        <form method="post" action="Delete">
+                                                            <input type="hidden" name="id" value="@item.Id" />
+                                                            <button type="submit" class="btn btn-delete-confirm">确认删除</button>
                                                         </form>
                                                     </div>
                                                 </div>
