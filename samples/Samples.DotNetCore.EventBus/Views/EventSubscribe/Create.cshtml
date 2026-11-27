@@ -2,11 +2,11 @@
     ViewData["Title"] = "新增订阅事件";
     var hasForm = Context.Request.HasFormContentType;
     var groups = (List<DotNetCore.EventBus.Infrastructure.Models.EventGroup>)ViewBag.Groups;
+    var applications = (List<DotNetCore.EventBus.Infrastructure.Models.Applications>)ViewBag.Applications;
     var selectedGroupCode = hasForm ? Context.Request.Form["GroupCode"].ToString() : "";
     var eventCode = hasForm ? Context.Request.Form["EventCode"].ToString() : "";
     var clientType = hasForm ? Context.Request.Form["ClientType"].ToString() : "1";
     var clientId = hasForm ? Context.Request.Form["ClientId"].ToString() : "";
-    var clientSecret = hasForm ? Context.Request.Form["ClientSecret"].ToString() : "";
     var authType = hasForm ? Context.Request.Form["AuthType"].ToString() : "0";
     var tokenUrl = hasForm ? Context.Request.Form["TokenUrl"].ToString() : "";
     var apiUrl = hasForm ? Context.Request.Form["ApiUrl"].ToString() : "";
@@ -69,16 +69,21 @@
                                 </select>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">订阅应用id</label>
-                                <input class="form-control" name="ClientId" value="@clientId" />
+                                <label class="form-label">订阅应用</label>
+                                <select class="form-select" name="ClientId">
+                                    <option value="">请选择订阅应用</option>
+                                    @foreach (var app in applications)
+                                    {
+                                        <option value="@app.ClientId" selected="@(clientId == app.ClientId)">
+                                            @app.AppName（@app.ClientId）@(app.Status == 1 ? "" : "（已禁用）")
+                                        </option>
+                                    }
+                                </select>
+                                <small class="form-text text-muted">应用信息来自应用管理，密钥从所选应用读取</small>
                             </div>
                         </div>
 
                         <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">订阅应用密钥</label>
-                                <input class="form-control" name="ClientSecret" value="@clientSecret" />
-                            </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">认证方式</label>
                                 <select class="form-select" name="AuthType">

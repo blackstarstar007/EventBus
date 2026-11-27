@@ -157,6 +157,13 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 throw new BusOperationException("订阅者clienetId不能为空");
             }
+            var application = await _db.Queryable<Applications>()
+                .Where(x => x.ClientId == request.ClientId)
+                .FirstAsync();
+            if (application == null)
+            {
+                throw new BusOperationException("订阅应用不存在");
+            }
             var isExists = await _db.Queryable<SubscribeEventList>()
                 .Where(x => x.ClientId == request.ClientId && x.EventName == request.EventName)
                 .WhereIF(!string.IsNullOrEmpty(request.Id), x => x.Id != request.Id)
@@ -174,7 +181,6 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     EventName = request.EventName,
                     ClientType = request.ClientType,
                     ClientId = request.ClientId,
-                    ClientSecret = request.ClientSecret,
                     ApiUrl = request.ApiUrl.Trim(),
                     TokenUrl = request.TokenUrl.Trim(),
                     IsValidToken = request.IsValidToken,
@@ -195,7 +201,6 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 var res = await _db.Updateable<SubscribeEventList>()
                      .SetColumns(x => x.EventName == request.EventName)
                      .SetColumns(x => x.ClientId == request.ClientId)
-                     .SetColumns(x => x.ClientSecret == request.ClientSecret)
                      .SetColumns(x => x.ClientType == request.ClientType)
                      .SetColumns(x => x.ApiUrl == request.ApiUrl.Trim())
                      .SetColumns(x => x.TokenUrl == request.TokenUrl.Trim())
@@ -256,10 +261,9 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 {
                     Id = x.Id,
                     EventName = x.EventName,
-                    ClientId = x.ClientId,
-                    ClientSecret = x.ClientSecret,
-                    ClientType = x.ClientType,
-                    TokenUrl = x.TokenUrl,
+                ClientId = x.ClientId,
+                ClientType = x.ClientType,
+                TokenUrl = x.TokenUrl,
                     ApiUrl = x.ApiUrl,
                     IsValidToken = x.IsValidToken,
                     TokenCacheDuration = x.TokenCacheDuration,

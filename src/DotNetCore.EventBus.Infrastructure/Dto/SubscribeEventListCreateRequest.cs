@@ -28,11 +28,6 @@ namespace DotNetCore.EventBus.Infrastructure.Dto
         public string ClientId { get; set; }
 
         /// <summary>
-        /// 订阅应用密钥
-        /// </summary>
-        public string ClientSecret { get; set; }
-
-        /// <summary>
         /// 认证方式，0：OAuth2，1：SignMd5
         /// </summary>
         public int? AuthType { get; set; }

@@ -51,12 +51,6 @@ public class QuerySubscribeEventListResponse
     /// </summary> 
     public string ClientId { get; set; }
 
-    /// <summary>
-    /// Desc:事件订阅应用密钥
-    /// Default:
-    /// Nullable:False
-    /// </summary>
-    public string ClientSecret { get; set; }
 
     /// <summary>
     /// Desc: 应用类别，0内部应用，1外部应用

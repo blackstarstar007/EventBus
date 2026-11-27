@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = "编辑订阅事件";
     var groups = (List<DotNetCore.EventBus.Infrastructure.Models.EventGroup>)ViewBag.Groups;
+    var applications = (List<DotNetCore.EventBus.Infrastructure.Models.Applications>)ViewBag.Applications;
+    var selectedClientId = (ViewBag.SelectedClientId as string) ?? Model.ClientId;
     var selectedGroupCode = (ViewBag.SelectedGroupCode as string) ?? "";
     var selectedEventCode = (ViewBag.SelectedEventCode as string) ?? Model.EventCode;
     var selectedEventName = (ViewBag.SelectedEventName as string) ?? Model.EventName;
@@ -61,16 +63,21 @@
                                 </select>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">订阅应用id</label>
-                                <input class="form-control" name="ClientId" value="@Model.ClientId" />
+                                <label class="form-label">订阅应用</label>
+                                <select class="form-select" name="ClientId">
+                                    <option value="">请选择订阅应用</option>
+                                    @foreach (var app in applications)
+                                    {
+                                        <option value="@app.ClientId" selected="@(selectedClientId == app.ClientId)">
+                                            @app.AppName（@app.ClientId）@(app.Status == 1 ? "" : "（已禁用）")
+                                        </option>
+                                    }
+                                </select>
+                                <small class="form-text text-muted">应用信息来自应用管理，密钥从所选应用读取</small>
                             </div>
                         </div>
 
                         <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">订阅应用密钥</label>
-                                <input class="form-control" name="ClientSecret" value="@Model.ClientSecret" />
-                            </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">认证方式</label>
                                 <select class="form-select" name="AuthType">

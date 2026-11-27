@@ -28,11 +28,6 @@ public class EventBusSubscribeRequest
     public string ClientId { get; set; }
 
     /// <summary>
-    /// 事件订阅应用密钥
-    /// </summary>           
-    public string ClientSecret { get; set; }
-
-    /// <summary>
     /// 事件订阅应用获取token地址
     /// </summary>
     public string TokenUrl { get; set; }

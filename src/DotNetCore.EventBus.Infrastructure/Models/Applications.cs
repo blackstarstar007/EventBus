@@ -28,13 +28,13 @@ namespace DotNetCore.EventBus.Infrastructure.Models;
         public string AppDescription { get; set; }
 
         /// <summary>
-        /// 客户端ID
+        /// 应用ID
         /// </summary>
         [SugarColumn(ColumnName = "client_id", Length = 50)]
         public string ClientId { get; set; }
 
         /// <summary>
-        /// 客户端密钥 (建议数据库中存储加密后的哈希值)
+        /// 应用密钥 (建议数据库中存储加密后的哈希值)
         /// </summary>
         [SugarColumn(ColumnName = "client_secret", Length = 100)]
         public string ClientSecret { get; set; }

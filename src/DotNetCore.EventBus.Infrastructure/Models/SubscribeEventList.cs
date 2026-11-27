@@ -40,12 +40,6 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         public string ClientId { get; set; }
 
         /// <summary>
-        /// 事件订阅应用密钥
-        /// </summary>
-        [SugarColumn(ColumnName = "client_secret", IsNullable = true, Length = 50)]
-        public string ClientSecret { get; set; }
-
-        /// <summary>
         /// 认证方式，0：OAuth2，1：SignMd5
         /// </summary>
         [SugarColumn(ColumnName = "auth_type", IsNullable = true)]

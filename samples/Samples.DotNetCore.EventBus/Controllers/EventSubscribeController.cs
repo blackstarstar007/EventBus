@@ -46,7 +46,6 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     EventCode = x.EventCode,
                     EventName = x.EventName,
                     ClientId = x.ClientId,
-                    ClientSecret = x.ClientSecret,
                     ClientType = x.ClientType,
                     AuthType = x.AuthType,
                     ApiTimeout = x.ApiTimeout,
@@ -73,6 +72,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         public async Task<IActionResult> Create()
         {
             await LoadGroupsAsync();
+            await LoadApplicationsAsync();
             return View();
         }
 
@@ -109,6 +109,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         public async Task<IActionResult> Create([FromForm] SubscribeEventListCreateRequest request)
         {
             await LoadGroupsAsync(request.GroupCode);
+            await LoadApplicationsAsync(request.ClientId);
             var isValidToken = request.IsValidToken ?? true;
             if (string.IsNullOrEmpty(request.GroupCode))
             {
@@ -130,7 +131,15 @@ namespace Samples.DotNetCore.EventBus.Controllers
             }
             if (string.IsNullOrEmpty(request.ClientId))
             {
-                ViewData["Error"] = "订阅应用id不能为空";
+                ViewData["Error"] = "请选择订阅应用";
+                return View();
+            }
+            var application = await _db.Queryable<Applications>()
+                .Where(x => x.ClientId == request.ClientId)
+                .FirstAsync();
+            if (application == null)
+            {
+                ViewData["Error"] = "所选订阅应用不存在";
                 return View();
             }
             if (string.IsNullOrEmpty(request.ApiUrl))
@@ -159,7 +168,6 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 EventName = register.EventName,
                 ClientType = request.ClientType ?? 1,
                 ClientId = request.ClientId,
-                ClientSecret = request.ClientSecret,
                 AuthType = request.AuthType ?? 0,
                 TokenUrl = request.TokenUrl?.Trim(),
                 ApiUrl = request.ApiUrl?.Trim(),
@@ -202,6 +210,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .Where(x => x.EventCode == model.EventCode && x.EventName == model.EventName)
                 .FirstAsync();
             await LoadGroupsAsync(register?.GroupCode);
+            await LoadApplicationsAsync(model.ClientId);
             ViewBag.SelectedEventCode = model.EventCode;
             ViewBag.SelectedEventName = model.EventName;
             return View(model);
@@ -242,7 +251,14 @@ namespace Samples.DotNetCore.EventBus.Controllers
             }
             if (string.IsNullOrEmpty(request.ClientId))
             {
-                return await EditErrorAsync("订阅应用id不能为空", model, request);
+                return await EditErrorAsync("请选择订阅应用", model, request);
+            }
+            var application = await _db.Queryable<Applications>()
+                .Where(x => x.ClientId == request.ClientId)
+                .FirstAsync();
+            if (application == null)
+            {
+                return await EditErrorAsync("所选订阅应用不存在", model, request);
             }
             if (string.IsNullOrEmpty(request.ApiUrl))
             {
@@ -265,7 +281,6 @@ namespace Samples.DotNetCore.EventBus.Controllers
             model.EventName = register.EventName;
             model.ClientType = request.ClientType ?? 1;
             model.ClientId = request.ClientId;
-            model.ClientSecret = request.ClientSecret;
             model.AuthType = request.AuthType ?? 0;
             model.TokenUrl = request.TokenUrl?.Trim();
             model.ApiUrl = request.ApiUrl?.Trim();
@@ -302,6 +317,10 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
+            var application = await _db.Queryable<Applications>()
+                .Where(x => x.ClientId == model.ClientId)
+                .FirstAsync();
+            ViewBag.ApplicationName = application?.AppName;
             return View(model);
         }
 
@@ -335,10 +354,19 @@ namespace Samples.DotNetCore.EventBus.Controllers
         private async Task<IActionResult> EditErrorAsync(string error, SubscribeEventList model, SubscribeEventListEditRequest request)
         {
             await LoadGroupsAsync(request.GroupCode);
+            await LoadApplicationsAsync(request.ClientId);
             ViewBag.SelectedEventCode = request.EventCode;
             ViewBag.SelectedEventName = request.EventName;
             ViewData["Error"] = error;
             return View(model);
+        }
+
+        private async Task LoadApplicationsAsync(string selectedClientId = "")
+        {
+            ViewBag.Applications = await _db.Queryable<Applications>()
+                .OrderBy(x => x.AppName)
+                .ToListAsync();
+            ViewBag.SelectedClientId = selectedClientId;
         }
 
         private async Task LoadGroupsAsync(string selectedGroupCode = "")

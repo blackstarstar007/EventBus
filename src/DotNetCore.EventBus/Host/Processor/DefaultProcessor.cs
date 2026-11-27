@@ -88,7 +88,6 @@ public class DefaultProcessor : IProcessor
                     continue;
                 }
                 var clientId = subscribeEvent.ClientId;
-                var clientSecret = subscribeEvent.ClientSecret;
                 var tokeUrl = subscribeEvent.TokenUrl;
                 var apiUrl = subscribeEvent.ApiUrl;
                 var isValidToken = subscribeEvent.IsValidToken ?? false;
@@ -186,10 +185,24 @@ public class DefaultProcessor : IProcessor
             }
             else
             {
-                token = await _flurlHttpClient.GetToken(subscribe.TokenUrl, subscribe.ClientId, subscribe.ClientSecret, expiry);
+                var clientSecret = await GetClientSecret(subscribe.ClientId);
+                token = await _flurlHttpClient.GetToken(subscribe.TokenUrl, subscribe.ClientId, clientSecret, expiry);
             }
         }
         return token;
+    }
+
+    /// <summary>
+    /// 根据应用id从应用表获取客户端密钥
+    /// </summary>
+    private async Task<string> GetClientSecret(string clientId)
+    {
+        if (string.IsNullOrEmpty(clientId))
+            return string.Empty;
+
+        using var conn = new MySqlConnection(_mySqlOptions.Value.ConnectionString);
+        var sql = $"select client_secret from {_kafkaOptions.Value.TopicPrefix}_applications where client_id=@clientId limit 1";
+        return await conn.QueryFirstOrDefaultAsync<string>(sql, new { clientId });
     }
 
     /// <summary>
