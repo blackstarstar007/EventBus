@@ -93,31 +93,24 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpPost("Create")]
         public async Task<IActionResult> Create([FromForm] EventMessageCreateRequest request)
         {
-            await LoadRegisterEventsAsync(request.EventName);
-            await LoadApplicationsAsync(request.ClientId);
-
             if (string.IsNullOrEmpty(request.ClientId))
             {
-                ViewData["Error"] = "请选择发布应用";
-                return View(request);
+                return await CreateErrorAsync("请选择发布应用", request);
             }
             if (string.IsNullOrEmpty(request.EventName))
             {
-                ViewData["Error"] = "请选择事件";
-                return View(request);
+                return await CreateErrorAsync("请选择事件", request);
             }
             var register = await _db.Queryable<RegisterEventList>()
                 .Where(x => x.EventName == request.EventName)
                 .FirstAsync();
             if (register == null)
             {
-                ViewData["Error"] = "所选事件不存在，请重新选择";
-                return View(request);
+                return await CreateErrorAsync("所选事件不存在，请重新选择", request);
             }
             if (string.IsNullOrWhiteSpace(request.EventData))
             {
-                ViewData["Error"] = "事件数据不能为空";
-                return View(request);
+                return await CreateErrorAsync("事件数据不能为空", request);
             }
 
             var model = new EventPublishMessageRecord()
@@ -140,8 +133,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             var result = await _db.Insertable(model).ExecuteCommandAsync();
             if (result <= 0)
             {
-                ViewData["Error"] = "创建失败";
-                return View(request);
+                return await CreateErrorAsync("创建失败", request);
             }
 
             var topicName = $"{_kafkaOptions.Value.TopicPrefix}_{register.EventName}";
@@ -317,6 +309,14 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .ExecuteCommandAsync();
             TempData["Success"] = "已重新推送消息，等待订阅应用处理";
             return Redirect("Index");
+        }
+
+        private async Task<IActionResult> CreateErrorAsync(string error, EventMessageCreateRequest request)
+        {
+            await LoadRegisterEventsAsync(request.EventName);
+            await LoadApplicationsAsync(request.ClientId);
+            ViewData["Error"] = error;
+            return View(request);
         }
 
         private async Task LoadRegisterEventsAsync(string selectedEventName = "")
