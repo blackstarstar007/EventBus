@@ -317,10 +317,6 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var application = await _db.Queryable<Applications>()
-                .Where(x => x.ClientId == model.ClientId)
-                .FirstAsync();
-            ViewBag.ApplicationName = application?.AppName;
             return View(model);
         }
 
@@ -364,7 +360,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         private async Task LoadApplicationsAsync(string selectedClientId = "")
         {
             ViewBag.Applications = await _db.Queryable<Applications>()
-                .OrderBy(x => x.AppName)
+                .OrderBy(x => x.ClientId)
                 .ToListAsync();
             ViewBag.SelectedClientId = selectedClientId;
         }

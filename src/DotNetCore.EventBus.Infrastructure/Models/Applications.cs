@@ -16,12 +16,6 @@ namespace DotNetCore.EventBus.Infrastructure.Models;
         public long Id { get; set; }
 
         /// <summary>
-        /// 应用名称
-        /// </summary>
-        [SugarColumn(ColumnName = "app_name", Length = 100)]
-        public string AppName { get; set; }
-
-        /// <summary>
         /// 应用描述
         /// </summary>
         [SugarColumn(ColumnName = "app_description", IsNullable = true, Length = 500)]
@@ -34,7 +28,7 @@ namespace DotNetCore.EventBus.Infrastructure.Models;
         public string ClientId { get; set; }
 
         /// <summary>
-        /// 应用密钥 (建议数据库中存储加密后的哈希值)
+        /// 应用密钥（系统自动生成）
         /// </summary>
         [SugarColumn(ColumnName = "client_secret", Length = 100)]
         public string ClientSecret { get; set; }

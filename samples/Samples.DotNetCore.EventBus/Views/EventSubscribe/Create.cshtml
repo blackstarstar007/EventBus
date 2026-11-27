@@ -69,13 +69,13 @@
                                 </select>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">订阅应用</label>
+                                <label class="form-label">应用ID</label>
                                 <select class="form-select" name="ClientId">
-                                    <option value="">请选择订阅应用</option>
+                                    <option value="">请选择应用</option>
                                     @foreach (var app in applications)
                                     {
                                         <option value="@app.ClientId" selected="@(clientId == app.ClientId)">
-                                            @app.AppName（@app.ClientId）@(app.Status == 1 ? "" : "（已禁用）")
+                                            @app.ClientId@(app.Status == 1 ? "" : "（已禁用）")
                                         </option>
                                     }
                                 </select>

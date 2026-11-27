@@ -3,6 +3,7 @@ using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
+using System.Security.Cryptography;
 
 namespace Samples.DotNetCore.EventBus.Controllers
 {
@@ -27,13 +28,11 @@ namespace Samples.DotNetCore.EventBus.Controllers
         {
             RefAsync<int> total = new();
             var data = await _db.Queryable<Applications>()
-                .WhereIF(!string.IsNullOrEmpty(request.AppName), x => x.AppName.Contains(request.AppName))
                 .WhereIF(!string.IsNullOrEmpty(request.ClientId), x => x.ClientId.Contains(request.ClientId))
                 .WhereIF(request.Status.HasValue, x => x.Status == request.Status)
                 .Select(x => new ApplicationResponse()
                 {
                     Id = x.Id,
-                    AppName = x.AppName,
                     AppDescription = x.AppDescription,
                     ClientId = x.ClientId,
                     ClientSecret = x.ClientSecret,
@@ -54,7 +53,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpGet("Create")]
         public IActionResult Create()
         {
-            return View();
+            return View(new ApplicationCreateRequest() { Status = 1 });
         }
 
         /// <summary>
@@ -63,36 +62,28 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpPost("Create")]
         public async Task<IActionResult> Create([FromForm] ApplicationCreateRequest request)
         {
-            if (string.IsNullOrEmpty(request.AppName))
+            var clientId = request.ClientId?.Trim();
+            if (string.IsNullOrEmpty(clientId))
             {
-                ViewData["Error"] = "应用名称不能为空";
+                ViewData["Error"] = "应用ID不能为空";
                 return View(request);
             }
-            if (string.IsNullOrEmpty(request.ClientId))
+            if (clientId.Any(char.IsWhiteSpace))
             {
-                ViewData["Error"] = "客户端id不能为空";
+                ViewData["Error"] = "应用ID不能包含空格";
                 return View(request);
             }
-            if (string.IsNullOrEmpty(request.ClientSecret))
+            if (await IsClientIdExists(clientId))
             {
-                ViewData["Error"] = "客户端密钥不能为空";
-                return View(request);
-            }
-            var isExists = await _db.Queryable<Applications>()
-                .Where(x => x.ClientId == request.ClientId)
-                .AnyAsync();
-            if (isExists)
-            {
-                ViewData["Error"] = "客户端id已存在";
+                ViewData["Error"] = "应用ID已存在";
                 return View(request);
             }
 
             var model = new Applications()
             {
-                AppName = request.AppName.Trim(),
                 AppDescription = request.AppDescription,
-                ClientId = request.ClientId.Trim(),
-                ClientSecret = request.ClientSecret.Trim(),
+                ClientId = clientId,
+                ClientSecret = GenerateClientSecret(),
                 Status = request.Status,
                 Remark = request.Remark,
                 CreatedBy = "1",
@@ -121,13 +112,12 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
+            ViewData["HasSecret"] = !string.IsNullOrEmpty(model.ClientSecret);
             return View(new ApplicationEditRequest()
             {
                 Id = model.Id,
-                AppName = model.AppName,
                 AppDescription = model.AppDescription,
                 ClientId = model.ClientId,
-                ClientSecret = model.ClientSecret,
                 Status = model.Status,
                 Remark = model.Remark,
             });
@@ -146,34 +136,31 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            if (string.IsNullOrEmpty(request.AppName))
+            ViewData["HasSecret"] = !string.IsNullOrEmpty(model.ClientSecret);
+
+            var clientId = request.ClientId?.Trim();
+            if (string.IsNullOrEmpty(clientId))
             {
-                ViewData["Error"] = "应用名称不能为空";
+                ViewData["Error"] = "应用ID不能为空";
                 return View(request);
             }
-            if (string.IsNullOrEmpty(request.ClientId))
+            if (clientId.Any(char.IsWhiteSpace))
             {
-                ViewData["Error"] = "客户端id不能为空";
+                ViewData["Error"] = "应用ID不能包含空格";
                 return View(request);
             }
-            if (string.IsNullOrEmpty(request.ClientSecret))
+            if (await IsClientIdExists(clientId, request.Id))
             {
-                ViewData["Error"] = "客户端密钥不能为空";
-                return View(request);
-            }
-            var isExists = await _db.Queryable<Applications>()
-                .Where(x => x.ClientId == request.ClientId && x.Id != request.Id)
-                .AnyAsync();
-            if (isExists)
-            {
-                ViewData["Error"] = "客户端id已存在";
+                ViewData["Error"] = "应用ID已存在";
                 return View(request);
             }
 
-            model.AppName = request.AppName.Trim();
             model.AppDescription = request.AppDescription;
-            model.ClientId = request.ClientId.Trim();
-            model.ClientSecret = request.ClientSecret.Trim();
+            model.ClientId = clientId;
+            if (request.RegenerateSecret)
+            {
+                model.ClientSecret = GenerateClientSecret();
+            }
             model.Status = request.Status;
             model.Remark = request.Remark;
             model.ModifiedBy = "1";
@@ -210,14 +197,37 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpPost("Delete")]
         public async Task<IActionResult> Delete(long id)
         {
-            var result = await _db.Deleteable<Applications>()
+            var model = await _db.Queryable<Applications>()
                 .Where(x => x.Id == id)
-                .ExecuteCommandAsync();
-            if (result <= 0)
+                .FirstAsync();
+            if (model == null)
             {
                 return Redirect("Index");
             }
+            var isUsed = await _db.Queryable<SubscribeEventList>()
+                .Where(x => x.ClientId == model.ClientId)
+                .AnyAsync();
+            if (isUsed)
+            {
+                TempData["Error"] = "该应用已被订阅事件使用，不能删除";
+                return Redirect("Index");
+            }
+            await _db.Deleteable<Applications>()
+                .Where(x => x.Id == id)
+                .ExecuteCommandAsync();
             return Redirect("Index");
+        }
+
+        private async Task<bool> IsClientIdExists(string clientId, long excludeId = 0)
+        {
+            return await _db.Queryable<Applications>()
+                .Where(x => x.ClientId == clientId && x.Id != excludeId)
+                .AnyAsync();
+        }
+
+        private static string GenerateClientSecret()
+        {
+            return Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
         }
     }
 }

@@ -25,14 +25,8 @@
                         <dt class="col-sm-4">事件名称</dt>
                         <dd class="col-sm-8"><span class="badge bg-info">@Model.EventName</span></dd>
 
-                        <dt class="col-sm-4">订阅应用</dt>
-                        <dd class="col-sm-8">
-                            <span class="badge bg-secondary">@Model.ClientId</span>
-                            @if (ViewBag.ApplicationName != null)
-                            {
-                                <span class="text-muted">@ViewBag.ApplicationName</span>
-                            }
-                        </dd>
+                        <dt class="col-sm-4">应用ID</dt>
+                        <dd class="col-sm-8"><span class="badge bg-secondary">@Model.ClientId</span></dd>
 
                         <dt class="col-sm-4">应用类别</dt>
                         <dd class="col-sm-8">@(Model.ClientType == 1 ? "外部应用" : "内部应用")</dd>

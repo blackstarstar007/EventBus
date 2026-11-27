@@ -8,24 +8,19 @@ namespace DotNetCore.EventBus.Infrastructure.Dto
         public long Id { get; set; }
 
         /// <summary>
-        /// 应用名称
-        /// </summary>
-        public string AppName { get; set; }
-
-        /// <summary>
         /// 应用描述
         /// </summary>
         public string AppDescription { get; set; }
 
         /// <summary>
-        /// 客户端ID
+        /// 应用ID
         /// </summary>
         public string ClientId { get; set; }
 
         /// <summary>
-        /// 客户端密钥
+        /// 是否重新生成应用密钥
         /// </summary>
-        public string ClientSecret { get; set; }
+        public bool RegenerateSecret { get; set; }
 
         /// <summary>
         /// 应用状态，0禁用，1启用

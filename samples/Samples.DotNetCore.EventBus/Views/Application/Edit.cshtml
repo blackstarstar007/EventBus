@@ -23,28 +23,16 @@
                         }
 
                         <div class="mb-3">
-                            <label class="form-label">应用名称</label>
-                            <input class="form-control" name="AppName" value="@Model.AppName"
-                                   placeholder="请输入应用名称" />
+                            <label class="form-label">应用ID</label>
+                            <input class="form-control" name="ClientId" value="@Model.ClientId"
+                                   placeholder="请输入应用ID" />
+                            <small class="form-text text-muted">应用ID需唯一，不能包含空格</small>
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label">应用描述</label>
                             <textarea class="form-control" name="AppDescription" rows="3"
                                       placeholder="请输入应用描述（选填）">@Model.AppDescription</textarea>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">客户端ID</label>
-                                <input class="form-control" name="ClientId" value="@Model.ClientId"
-                                       placeholder="请输入客户端id" />
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">客户端密钥</label>
-                                <input class="form-control" name="ClientSecret" value="@Model.ClientSecret"
-                                       placeholder="请输入客户端密钥" />
-                            </div>
                         </div>
 
                         <div class="mb-3">
@@ -59,6 +47,17 @@
                             <label class="form-label">备注</label>
                             <textarea class="form-control" name="Remark" rows="3"
                                       placeholder="请输入备注（选填）">@Model.Remark</textarea>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="RegenerateSecret" value="true"
+                                   id="regenerateSecret" checked="@(Model.RegenerateSecret ? "checked" : null)" />
+                            <label class="form-check-label" for="regenerateSecret">
+                                重新生成应用密钥
+                            </label>
+                            <div class="form-text text-muted">
+                                勾选后系统会生成新的应用密钥，原有密钥立即失效
+                            </div>
                         </div>
 
                         <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
