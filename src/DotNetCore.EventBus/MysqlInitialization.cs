@@ -41,6 +41,7 @@ namespace DotNetCore.EventBus
             Dapper.DefaultTypeMap.MatchNamesWithUnderscores = true;
 
             _db.CodeFirst.InitTables(
+                typeof(Applications),
                 typeof(EventGroup),
                 typeof(RegisterEventList),
                 typeof(SubscribeEventList),

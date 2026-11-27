@@ -6,7 +6,6 @@ namespace DotNetCore.EventBus.Infrastructure.Models
     /// 注册事件列表
     ///</summary>
     [SugarTable("event_register_list")]
-    [SugarIndex("idx_event_name", nameof(EventName), OrderByType.Asc, true)]
     [SugarIndex("idx_event_code", nameof(EventCode), OrderByType.Asc, true)]
     [SugarIndex("idx_group_code", nameof(GroupCode), OrderByType.Asc)]
     public class RegisterEventList

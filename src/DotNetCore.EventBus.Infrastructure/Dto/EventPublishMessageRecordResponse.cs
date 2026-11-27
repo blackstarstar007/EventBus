@@ -29,6 +29,11 @@ public class EventPublishMessageRecordResponse
     public string EventId { get; set; }
 
     /// <summary>
+    /// Desc:事件编码
+    /// </summary>
+    public string EventCode { get; set; }
+
+    /// <summary>
     /// Desc:事件名称
     /// Default:
     /// Nullable:False
@@ -54,6 +59,11 @@ public class EventPublishMessageRecordResponse
     /// 默认3次
     /// </summary>
     public int? TryCount { get; set; } = 0;
+
+    /// <summary>
+    /// 对应的订阅消息执行记录数
+    /// </summary>
+    public int SubscribeRecordCount { get; set; }
 
     /// <summary>
     /// Desc: 备注

@@ -1,0 +1,164 @@
+@model DotNetCore.EventBus.Infrastructure.ViewModel.EventMessageDetailViewModel
+@{
+    ViewData["Title"] = "消息详情";
+    var publish = Model.Publish;
+}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@ViewData["Title"]</h2>
+        <a class="btn btn-back" href="Index">
+            <i class="bi bi-arrow-left"></i> 返回列表
+        </a>
+    </div>
+
+    <!-- 发布消息记录 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">发布消息记录</h5>
+            <dl class="row mb-0">
+                <dt class="col-sm-2">事件id</dt>
+                <dd class="col-sm-10"><span class="text-muted">@publish.EventId</span></dd>
+
+                <dt class="col-sm-2">事件名称</dt>
+                <dd class="col-sm-10"><span class="badge bg-info">@publish.EventName</span></dd>
+
+                <dt class="col-sm-2">事件编码</dt>
+                <dd class="col-sm-10">@publish.EventCode</dd>
+
+                <dt class="col-sm-2">发布应用</dt>
+                <dd class="col-sm-10"><span class="badge bg-secondary">@publish.ClientId</span></dd>
+
+                <dt class="col-sm-2">消息状态</dt>
+                <dd class="col-sm-10">
+                    @if (publish.Status == (int)EventStatusEnums.Successed)
+                    {
+                        <span class="badge bg-success">成功</span>
+                    }
+                    else if (publish.Status == (int)EventStatusEnums.Failed)
+                    {
+                        <span class="badge bg-danger">失败</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning text-dark">未处理</span>
+                    }
+                </dd>
+
+                <dt class="col-sm-2">重试次数</dt>
+                <dd class="col-sm-10">@(publish.TryCount ?? 0)</dd>
+
+                <dt class="col-sm-2">创建时间</dt>
+                <dd class="col-sm-10">@publish.CreatedTime</dd>
+
+                <dt class="col-sm-2">事件数据</dt>
+                <dd class="col-sm-10">
+                    <pre class="mb-0 p-2 bg-light rounded" style="white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto;">@publish.EventData.ToFormattedJson()</pre>
+                </dd>
+
+                @if (!string.IsNullOrEmpty(publish.Remark))
+                {
+                    <dt class="col-sm-2">备注</dt>
+                    <dd class="col-sm-10">@publish.Remark</dd>
+                }
+            </dl>
+        </div>
+    </div>
+
+    <!-- 订阅应用执行记录 -->
+    <div class="card">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="card-title mb-0">订阅应用执行记录</h5>
+                <span class="text-muted">
+                    共 @Model.Records.TotalCount 条
+                    <a class="ms-2" href="SubscribeRecords?eventId=@publish.EventId">查看全部</a>
+                </span>
+            </div>
+
+            @if (Model.Records.Items.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>订阅应用</th>
+                                <th>请求地址</th>
+                                <th>请求参数</th>
+                                <th>响应状态</th>
+                                <th>执行状态</th>
+                                <th>响应内容</th>
+                                <th>创建时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Records.Items)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-secondary">@item.SubscribeClientId</span>
+                                        <div class="text-muted small">@item.SubscribeId</div>
+                                    </td>
+                                    <td>
+                                        <span class="text-muted small" title="@item.RequestUrl">@item.RequestUrl</span>
+                                    </td>
+                                    <td>
+                                        <details>
+                                            <summary class="text-primary" style="cursor: pointer;">查看参数</summary>
+                                            <pre class="mt-2 p-2 bg-light rounded" style="white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto;">@item.RequestContent.ToFormattedJson()</pre>
+                                        </details>
+                                    </td>
+                                    <td>
+                                        @if (item.ResponseStatus == 200)
+                                        {
+                                            <span class="badge bg-success">@item.ResponseStatus</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">@(item.ResponseStatus?.ToString() ?? "-")</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (item.Status == (int)EventStatusEnums.Successed)
+                                        {
+                                            <span class="badge bg-success">成功</span>
+                                        }
+                                        else if (item.Status == (int)EventStatusEnums.Failed)
+                                        {
+                                            <span class="badge bg-danger">失败</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">未处理</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(item.ResponseContent))
+                                        {
+                                            <span class="text-muted small" title="@item.ResponseContent">
+                                                @(item.ResponseContent.Length > 30 ? item.ResponseContent.Substring(0, 30) + "..." : item.ResponseContent)
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">-</span>
+                                        }
+                                    </td>
+                                    <td>@item.CreatedTime</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @await Html.PartialAsync("_Pagination", Model.Records)
+            }
+            else
+            {
+                <div class="text-center py-4">
+                    <i class="bi bi-inbox display-4 text-muted"></i>
+                    <p class="text-muted mt-2">该消息暂无订阅执行记录</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -26,19 +26,40 @@ namespace DotNetCore.EventBus.Infrastructure.Json
         /// </summary>
         /// <param name="obj"></param>
         /// <returns></returns>
-        public static T ToObj<T>(this string json)
+    public static T ToObj<T>(this string json)
+    {
+        if (string.IsNullOrEmpty(json)) return default(T);
+        var optionsJson = new JsonSerializerOptions
         {
-            if (string.IsNullOrEmpty(json)) return default(T);
-            var optionsJson = new JsonSerializerOptions
+            WriteIndented = true,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            // IgnoreNullValues = true,
+            PropertyNameCaseInsensitive = true,
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        };
+        var obj = JsonSerializer.Deserialize<T>(json, optionsJson);
+        return obj;
+    }
+
+    /// <summary>
+    /// 将json字符串格式化为缩进格式，非json内容原样返回
+    /// </summary>
+    public static string ToFormattedJson(this string json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return string.Empty;
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            return JsonSerializer.Serialize(document, new JsonSerializerOptions
             {
                 WriteIndented = true,
-                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-                // IgnoreNullValues = true,
-                PropertyNameCaseInsensitive = true,
                 Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-            };
-            var obj = JsonSerializer.Deserialize<T>(json, optionsJson);
-            return obj;
+            });
+        }
+        catch (JsonException)
+        {
+            return json;
         }
     }
+}
 }

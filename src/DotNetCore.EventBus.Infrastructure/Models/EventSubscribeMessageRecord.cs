@@ -22,6 +22,12 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         public string EventId { get; set; }
 
         /// <summary>
+        /// 事件编码
+        /// </summary>
+        [SugarColumn(ColumnName = "event_code", IsNullable = true, Length = 50)]
+        public string EventCode { get; set; }
+
+        /// <summary>
         /// 事件名称
         /// </summary>
         [SugarColumn(ColumnName = "event_name", IsNullable = true, Length = 50)]

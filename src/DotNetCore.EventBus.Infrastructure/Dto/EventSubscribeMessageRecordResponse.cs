@@ -22,6 +22,11 @@ public class EventSubscribeMessageRecordResponse
     public string EventId { get; set; }
 
     /// <summary>
+    /// Desc:事件编码
+    /// </summary>
+    public string EventCode { get; set; }
+
+    /// <summary>
     /// Desc:事件名称
     /// Default:
     /// Nullable:False
