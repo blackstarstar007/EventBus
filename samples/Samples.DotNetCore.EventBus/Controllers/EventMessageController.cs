@@ -48,6 +48,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             RefAsync<int> total = new();
             var data = await _db.Queryable<EventbusPublishMessageRecord>()
                 .WhereIF(!string.IsNullOrEmpty(request.ClientId), x => x.ClientId == request.ClientId)
+                .WhereIF(!string.IsNullOrEmpty(request.BizNo), x => x.BizNo == request.BizNo)
                 .WhereIF(!string.IsNullOrEmpty(request.EventId), x => x.EventId == request.EventId)
                 .WhereIF(!string.IsNullOrEmpty(request.EventName), x => x.EventName == request.EventName)
                 .WhereIF(request.Status.HasValue, x => x.Status == request.Status)
@@ -55,10 +56,10 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 {
                     Id = x.Id,
                     ClientId = x.ClientId,
+                    BizNo = x.BizNo,
                     EventId = x.EventId,
                     EventCode = x.EventCode,
                     EventName = x.EventName,
-                    EventData = x.EventData,
                     Status = x.Status,
                     TryCount = x.TryCount,
                     Remark = x.Remark,
@@ -73,6 +74,27 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .ToPageListAsync(request.PageIndex, request.PageSize, total);
             var page = new PaginationViewModel<EventbusPublishMessageRecordResponse>(request.PageIndex, request.PageSize, data, total);
             return View(new EventMessageListViewModel() { Page = page });
+        }
+
+        /// <summary>
+        /// 查看消息事件数据
+        /// </summary>
+        [HttpGet("GetEventData")]
+        public async Task<IActionResult> GetEventData(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return Json(new { success = false, message = "缺少消息id" });
+            }
+            var record = await _db.Queryable<EventbusPublishMessageRecord>()
+                .Where(x => x.Id == id)
+                .Select(x => new { x.EventData })
+                .FirstAsync();
+            if (record == null)
+            {
+                return Json(new { success = false, message = "消息不存在" });
+            }
+            return Json(new { success = true, eventData = record.EventData });
         }
 
         /// <summary>
@@ -116,6 +138,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 Id = IdGenerateExtension.NewSequentialGuid(),
                 ClientId = request.ClientId,
+                BizNo = request.BizNo?.Trim(),
                 EventId = string.IsNullOrWhiteSpace(request.EventId)
                     ? IdGenerateExtension.NewSequentialGuid()
                     : request.EventId.Trim(),
@@ -217,9 +240,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     SubscribeClientId = x.SubscribeClientId,
                     Status = x.Status,
                     RequestUrl = x.RequestUrl,
-                    RequestContent = x.RequestContent,
                     ResponseStatus = x.ResponseStatus,
-                    ResponseContent = x.ResponseContent,
                     Remark = x.Remark,
                     CreatedBy = x.CreatedBy,
                     CreatedName = x.CreatedName,
@@ -253,9 +274,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     SubscribeClientId = x.SubscribeClientId,
                     Status = x.Status,
                     RequestUrl = x.RequestUrl,
-                    RequestContent = x.RequestContent,
                     ResponseStatus = x.ResponseStatus,
-                    ResponseContent = x.ResponseContent,
                     Remark = x.Remark,
                     CreatedBy = x.CreatedBy,
                     CreatedName = x.CreatedName,
@@ -265,6 +284,52 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .ToPageListAsync(request.PageIndex, request.PageSize, total);
             var page = new PaginationViewModel<EventbusSubscribeMessageRecordResponse>(request.PageIndex, request.PageSize, data, total);
             return View(page);
+        }
+
+        /// <summary>
+        /// 查看订阅应用执行记录的请求接口详情
+        /// </summary>
+        [HttpGet("GetSubscribeRecordDetail")]
+        public async Task<IActionResult> GetSubscribeRecordDetail(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return Json(new { success = false, message = "缺少记录id" });
+            }
+            var record = await _db.Queryable<EventbusSubscribeMessageRecord>()
+                .Where(x => x.Id == id)
+                .Select(x => new
+                {
+                    x.EventName,
+                    x.EventCode,
+                    x.EventId,
+                    x.SubscribeClientId,
+                    x.RequestUrl,
+                    x.RequestContent,
+                    x.ResponseStatus,
+                    x.ResponseContent,
+                    x.Remark,
+                    x.Status,
+                })
+                .FirstAsync();
+            if (record == null)
+            {
+                return Json(new { success = false, message = "执行记录不存在" });
+            }
+            return Json(new
+            {
+                success = true,
+                eventName = record.EventName,
+                eventCode = record.EventCode,
+                eventId = record.EventId,
+                subscribeClientId = record.SubscribeClientId,
+                requestUrl = record.RequestUrl,
+                requestContent = record.RequestContent,
+                responseStatus = record.ResponseStatus,
+                responseContent = record.ResponseContent,
+                remark = record.Remark,
+                status = record.Status,
+            });
         }
 
         /// <summary>

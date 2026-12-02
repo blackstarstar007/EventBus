@@ -1,4 +1,7 @@
-﻿using DotNetCore.EventBus.Infrastructure.Dto;
+﻿using System.Text.Encodings.Web;
+using System.Text.Json;
+using DotNetCore.EventBus.Infrastructure.Dto;
+using DotNetCore.EventBus.Infrastructure.Encrypt;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Models.Enums;
@@ -101,6 +104,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 Request = new EventbusRegisterPublishRequest
                 {
                     RegisterId = register.Id,
+                    EventId = IdGenerateExtension.NewSequentialGuid(),
                     EventData = register.EventParams,
                 },
             };
@@ -129,13 +133,13 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return await PublishErrorAsync("请选择发布应用", register, request);
             }
-            var application = await _db.Queryable<Applications>()
-                .Where(x => x.ClientId == request.ClientId)
-                .FirstAsync();
-            if (application == null)
-            {
-                return await PublishErrorAsync("所选发布应用不存在", register, request);
-            }
+            // var application = await _db.Queryable<Applications>()
+            //     .Where(x => x.ClientId == request.ClientId)
+            //     .FirstAsync();
+            // if (application == null)
+            // {
+            //     return await PublishErrorAsync("所选发布应用不存在", register, request);
+            // }
             if (string.IsNullOrWhiteSpace(request.EventData))
             {
                 return await PublishErrorAsync("事件数据不能为空", register, request);
@@ -153,8 +157,9 @@ namespace Samples.DotNetCore.EventBus.Controllers
 
             var model = new EventbusPublishMessageRecord
             {
-                Id = IdGenerateExtension.NewSequentialGuid(),
+                Id = Guid.NewGuid().ToString("N"),
                 ClientId = request.ClientId,
+                BizNo = request.BizNo?.Trim(),
                 EventId = eventId,
                 EventCode = register.EventCode,
                 EventName = register.EventName,
@@ -186,6 +191,79 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 Register = register,
                 Applications = applications,
                 Request = request,
+            });
+        }
+
+        private static readonly JsonSerializerOptions _signJsonOptions = new JsonSerializerOptions
+        {
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        };
+
+        /// <summary>
+        /// 注册事件-获取参数签名（展示签名参数拼接过程）
+        /// </summary>
+        [HttpPost("GetSign")]
+        public async Task<IActionResult> GetSign(string id, string parameters, string secret)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return Json(new { success = false, message = "缺少注册事件id" });
+            }
+            var register = await _db.Queryable<EventbusRegisterList>()
+                .Where(x => x.Id == id)
+                .FirstAsync();
+            if (register == null)
+            {
+                return Json(new { success = false, message = "注册事件不存在" });
+            }
+
+            var raw = string.IsNullOrWhiteSpace(parameters) ? register.EventParams : parameters;
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return Json(new { success = false, message = "请输入请求参数或配置事件参数示例" });
+            }
+
+            Dictionary<string, object> dict;
+            try
+            {
+                dict = JsonSerializer.Deserialize<Dictionary<string, object>>(raw, _signJsonOptions);
+            }
+            catch
+            {
+                return Json(new { success = false, message = "请求参数不是合法的json对象" });
+            }
+            if (dict == null || dict.Count == 0)
+            {
+                return Json(new { success = false, message = "请求参数不是合法的json对象" });
+            }
+
+            secret ??= string.Empty;
+            var paramList = new List<object>();
+            var concat = string.Empty;
+            foreach (var item in dict.OrderBy(x => x.Key))
+            {
+                if (item.Key.ToLower() == "sign")
+                {
+                    continue;
+                }
+                var value = $"{item.Value}";
+                paramList.Add(new { key = item.Key.ToLower(), value });
+                concat += $"{item.Key.ToLower()}={value}&";
+            }
+            var signData = concat + secret;
+            var sign = EncryptExtension.GetSignMd5(dict, secret);
+
+            return Json(new
+            {
+                success = true,
+                eventName = register.EventName,
+                eventCode = register.EventCode,
+                raw,
+                parameters = paramList,
+                concat,
+                secret,
+                signData,
+                sign,
             });
         }
 

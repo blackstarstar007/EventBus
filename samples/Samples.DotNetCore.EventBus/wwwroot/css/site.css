@@ -529,6 +529,19 @@ body {
     border-color: #16a34a;
 }
 
+.btn-sign {
+    border: 1px solid #fde68a;
+    font-weight: 500;
+    color: #b45309;
+    background: #fffbeb;
+}
+
+.btn-sign:hover {
+    color: #fff;
+    background: #d97706;
+    border-color: #d97706;
+}
+
 .btn-table-action {
     width: 34px;
     height: 34px;

@@ -1,0 +1,138 @@
+<!-- 请求接口模态框 -->
+<div class="modal fade" id="requestDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-arrow-left-right"></i> 请求接口
+                    <span class="badge bg-info ms-2" id="requestDetailName"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="requestDetailError" class="alert alert-danger d-none"></div>
+
+                <div class="mb-3">
+                    <div class="fw-semibold mb-2">请求地址</div>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="requestDetailUrl" readonly />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="fw-semibold mb-2">请求参数</div>
+                    <pre class="mb-0 p-3 bg-light rounded" style="white-space: pre-wrap; word-break: break-all; max-height: 260px; overflow: auto;"><code id="requestDetailContent"></code></pre>
+                </div>
+
+                <div class="mb-3">
+                    <div class="fw-semibold mb-2">响应状态</div>
+                    <div id="requestDetailStatus"></div>
+                </div>
+
+                <div class="mb-0">
+                    <div class="fw-semibold mb-2">响应内容</div>
+                    <pre class="mb-0 p-3 bg-light rounded" style="white-space: pre-wrap; word-break: break-all; max-height: 260px; overflow: auto;"><code id="requestDetailResponse"></code></pre>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-search" id="copyRequestBtn">
+                    <i class="bi bi-clipboard"></i> 复制请求
+                </button>
+                <button type="button" class="btn btn-search" id="copyResponseBtn">
+                    <i class="bi bi-clipboard"></i> 复制响应
+                </button>
+                <button type="button" class="btn btn-reset" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var modalEl = document.getElementById('requestDetailModal');
+        if (!modalEl) return;
+        var modal = new bootstrap.Modal(modalEl);
+        var nameEl = document.getElementById('requestDetailName');
+        var errBox = document.getElementById('requestDetailError');
+        var urlInput = document.getElementById('requestDetailUrl');
+        var contentBox = document.getElementById('requestDetailContent');
+        var statusBox = document.getElementById('requestDetailStatus');
+        var responseBox = document.getElementById('requestDetailResponse');
+        var copyRequestBtn = document.getElementById('copyRequestBtn');
+        var copyResponseBtn = document.getElementById('copyResponseBtn');
+        var currentId = '';
+
+        function formatJson(text) {
+            if (!text) return '';
+            try {
+                return JSON.stringify(JSON.parse(text), null, 2);
+            } catch (e) {
+                return text;
+            }
+        }
+
+        function renderStatus(status) {
+            statusBox.innerHTML = '';
+            if (status === null || status === undefined) {
+                statusBox.textContent = '-';
+                return;
+            }
+            var badge = document.createElement('span');
+            badge.className = status === 200 ? 'badge bg-success' : 'badge bg-danger';
+            badge.textContent = status;
+            statusBox.appendChild(badge);
+        }
+
+        function load() {
+            if (!currentId) return;
+            fetch('GetSubscribeRecordDetail?id=' + encodeURIComponent(currentId))
+                .then(function (resp) { return resp.json(); })
+                .then(function (data) {
+                    if (!data.success) {
+                        errBox.textContent = data.message || '获取请求接口失败';
+                        errBox.classList.remove('d-none');
+                        return;
+                    }
+                    errBox.classList.add('d-none');
+                    urlInput.value = data.requestUrl || '';
+                    contentBox.textContent = formatJson(data.requestContent) || '（无请求参数）';
+                    renderStatus(data.responseStatus);
+                    responseBox.textContent = formatJson(data.responseContent) || '（无响应内容）';
+                })
+                .catch(function () {
+                    errBox.textContent = '获取请求接口失败，请稍后再试';
+                    errBox.classList.remove('d-none');
+                });
+        }
+
+        document.querySelectorAll('[data-record-id]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                currentId = btn.getAttribute('data-record-id');
+                nameEl.textContent = btn.getAttribute('data-record-name') || '';
+                errBox.classList.add('d-none');
+                urlInput.value = '';
+                contentBox.textContent = '';
+                statusBox.innerHTML = '';
+                responseBox.textContent = '';
+                modal.show();
+                load();
+            });
+        });
+
+        function copyText(text, button) {
+            if (!text) return;
+            navigator.clipboard.writeText(text).then(function () {
+                var original = button.innerHTML;
+                button.innerHTML = '<i class="bi bi-check2"></i> 已复制';
+                setTimeout(function () { button.innerHTML = original; }, 1500);
+            });
+        }
+
+        copyRequestBtn.addEventListener('click', function () {
+            copyText(contentBox.textContent, copyRequestBtn);
+        });
+        copyResponseBtn.addEventListener('click', function () {
+            copyText(responseBox.textContent, copyResponseBtn);
+        });
+    });
+</script>

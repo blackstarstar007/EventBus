@@ -50,22 +50,21 @@
                         }
 
                         <div class="mb-3">
-                            <label class="form-label">发布应用</label>
-                            <select class="form-select" name="ClientId">
-                                <option value="">请选择发布应用</option>
-                                @foreach (var app in Model.Applications)
-                                {
-                                    <option value="@app.ClientId" selected="@(selectedClientId == app.ClientId)">
-                                        @app.ClientId@(app.Status == 1 ? "" : "（已禁用）")
-                                    </option>
-                                }
-                            </select>
+                            <label class="form-label">发布应用Id</label>
+                            <input class="form-control" name="ClientId" value="@selectedClientId"
+                                   placeholder="请输入发布应用id" />
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label">事件ID</label>
                             <input class="form-control" name="EventId" value="@Model.Request?.EventId"
                                    placeholder="用于幂等处理，留空则自动生成" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">业务编号</label>
+                            <input class="form-control" name="BizNo" value="@Model.Request?.BizNo" maxlength="50"
+                                   placeholder="请输入业务编号（订单号、交易号等，选填）" />
                         </div>
 
                         <div class="mb-3">

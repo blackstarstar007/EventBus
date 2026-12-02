@@ -21,6 +21,11 @@ public class EventbusRegisterPublishRequest
     public string EventId { get; set; }
 
     /// <summary>
+    /// 业务标识（订单号、交易号等唯一特性字段）
+    /// </summary>
+    public string BizNo { get; set; }
+
+    /// <summary>
     /// 事件消息业务json数据，默认取注册事件的事件参数
     /// </summary>
     public string EventData { get; set; }

@@ -52,7 +52,12 @@
 
                 <dt class="col-sm-2">事件数据</dt>
                 <dd class="col-sm-10">
-                    <pre class="mb-0 p-2 bg-light rounded" style="white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto;">@publish.EventData.ToFormattedJson()</pre>
+                    <div class="d-flex justify-content-end mb-1">
+                        <button type="button" class="btn btn-link btn-sm p-0" id="copyEventDataBtn">
+                            <i class="bi bi-clipboard"></i> 复制
+                        </button>
+                    </div>
+                    <pre class="mb-0 p-2 bg-light rounded" id="eventDataContent" style="white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto;">@publish.EventData.ToFormattedJson()</pre>
                 </dd>
 
                 @if (!string.IsNullOrEmpty(publish.Remark))
@@ -83,11 +88,10 @@
                             <tr>
                                 <th>订阅应用</th>
                                 <th>请求地址</th>
-                                <th>请求参数</th>
                                 <th>响应状态</th>
                                 <th>执行状态</th>
-                                <th>响应内容</th>
                                 <th>创建时间</th>
+                                <th>操作</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -100,12 +104,6 @@
                                     </td>
                                     <td>
                                         <span class="text-muted small" title="@item.RequestUrl">@item.RequestUrl</span>
-                                    </td>
-                                    <td>
-                                        <details>
-                                            <summary class="text-primary" style="cursor: pointer;">查看参数</summary>
-                                            <pre class="mt-2 p-2 bg-light rounded" style="white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto;">@item.RequestContent.ToFormattedJson()</pre>
-                                        </details>
                                     </td>
                                     <td>
                                         @if (item.ResponseStatus == 200)
@@ -131,19 +129,16 @@
                                             <span class="badge bg-warning text-dark">未处理</span>
                                         }
                                     </td>
-                                    <td>
-                                        @if (!string.IsNullOrEmpty(item.ResponseContent))
-                                        {
-                                            <span class="text-muted small" title="@item.ResponseContent">
-                                                @(item.ResponseContent.Length > 30 ? item.ResponseContent.Substring(0, 30) + "..." : item.ResponseContent)
-                                            </span>
-                                        }
-                                        else
-                                        {
-                                            <span class="text-muted small">-</span>
-                                        }
-                                    </td>
                                     <td>@item.CreatedTime</td>
+                                    <td>
+                                        <button type="button"
+                                                class="btn btn-table-action btn-view"
+                                                title="查看请求接口"
+                                                data-record-id="@item.Id"
+                                                data-record-name="@item.EventName">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </td>
                                 </tr>
                             }
                         </tbody>
@@ -162,3 +157,22 @@
         </div>
     </div>
 </div>
+
+@await Html.PartialAsync("_RequestDetailModal")
+
+@section Scripts {
+    <script>
+        (function () {
+            var btn = document.getElementById('copyEventDataBtn');
+            var content = document.getElementById('eventDataContent');
+            if (!btn || !content) return;
+            btn.addEventListener('click', function () {
+                navigator.clipboard.writeText(content.textContent).then(function () {
+                    var original = btn.innerHTML;
+                    btn.innerHTML = '<i class="bi bi-check2"></i> 已复制';
+                    setTimeout(function () { btn.innerHTML = original; }, 1500);
+                });
+            });
+        })();
+    </script>
+}

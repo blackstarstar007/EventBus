@@ -89,6 +89,14 @@
                                             <a class="btn btn-table-action btn-publish" title="发布消息" href="Publish?id=@item.Id">
                                                 <i class="bi bi-send"></i>
                                             </a>
+                                            <button type="button"
+                                                    class="btn btn-table-action btn-sign"
+                                                    title="获取参数签名"
+                                                    data-sign-id="@item.Id"
+                                                    data-sign-name="@item.EventName"
+                                                    data-sign-params="@item.EventParams">
+                                                <i class="bi bi-fingerprint"></i>
+                                            </button>
                                             <a class="btn btn-table-action btn-view" title="查看" href="Detail?id=@item.Id">
                                                 <i class="bi bi-eye"></i>
                                             </a>
@@ -149,3 +157,187 @@
         </div>
     </div>
 </div>
+
+<!-- 参数签名拼接过程模态框 -->
+<div class="modal fade" id="signModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-fingerprint"></i> 参数签名拼接过程
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="signError" class="alert alert-danger d-none"></div>
+
+                <div id="signContent">
+                    <div class="mb-3">
+                        <span class="text-muted small">事件名称：</span>
+                        <span class="badge bg-info" id="signEventName"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <label class="form-label mb-0">请求参数（JSON）</label>
+                            <button type="button" class="btn btn-link btn-sm p-0" id="signResetParamsBtn">
+                                恢复默认示例
+                            </button>
+                        </div>
+                        <textarea class="form-control mt-2" id="signParamsInput" rows="5"
+                                  placeholder="请输入请求参数json对象，默认使用事件注册的参数示例"></textarea>
+                        <small class="form-text text-muted">
+                            默认使用该注册事件的事件参数示例，可修改后重新生成排序参数与签名
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">应用密钥（ClientSecret）</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control text-danger fw-semibold" id="signSecret"
+                                   placeholder="请输入应用密钥参与签名计算（可留空）" />
+                            <button type="button" class="btn btn-search" id="signRecalcBtn">
+                                生成签名
+                            </button>
+                        </div>
+                        <small class="form-text text-muted">
+                            签名算法：MD5(参数按键名升序拼接的 key=value&amp;... 字符串 + 应用密钥)
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="fw-semibold mb-2">1. 排序后的参数</div>
+                        <div id="signParams" class="border rounded p-3 bg-light small"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="fw-semibold mb-2">2. 拼接字符串（key=value&amp;...）</div>
+                        <pre class="mb-0"><code id="signConcat"></code></pre>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="fw-semibold mb-2">
+                            3. 拼接字符串 + 应用密钥（待签名原文，<span class="text-danger">红色</span>为密钥）
+                        </div>
+                        <pre class="mb-0"><code id="signData"></code></pre>
+                    </div>
+
+                    <div class="mb-0">
+                        <div class="fw-semibold mb-2">4. MD5 签名结果</div>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="signResult" readonly />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-reset" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var modalEl = document.getElementById('signModal');
+            var modal = new bootstrap.Modal(modalEl);
+            var errBox = document.getElementById('signError');
+            var content = document.getElementById('signContent');
+            var nameEl = document.getElementById('signEventName');
+            var paramsInput = document.getElementById('signParamsInput');
+            var resetParamsBtn = document.getElementById('signResetParamsBtn');
+            var secretInput = document.getElementById('signSecret');
+            var recalcBtn = document.getElementById('signRecalcBtn');
+            var paramsBox = document.getElementById('signParams');
+            var concatBox = document.getElementById('signConcat');
+            var dataBox = document.getElementById('signData');
+            var resultBox = document.getElementById('signResult');
+            var currentId = '';
+            var defaultParams = '';
+
+            function render(data) {
+                paramsBox.innerHTML = '';
+                data.parameters.forEach(function (p) {
+                    var row = document.createElement('div');
+                    var key = document.createElement('span');
+                    key.className = 'text-primary';
+                    key.textContent = p.key;
+                    var eq = document.createElement('span');
+                    eq.textContent = ' = ';
+                    var val = document.createElement('span');
+                    val.className = 'text-break';
+                    val.textContent = p.value;
+                    row.appendChild(key);
+                    row.appendChild(eq);
+                    row.appendChild(val);
+                    paramsBox.appendChild(row);
+                });
+                concatBox.textContent = data.concat;
+                dataBox.innerHTML = '';
+                dataBox.appendChild(document.createTextNode(data.concat));
+                if (data.secret) {
+                    var secretSpan = document.createElement('span');
+                    secretSpan.className = 'text-danger fw-semibold';
+                    secretSpan.textContent = data.secret;
+                    dataBox.appendChild(secretSpan);
+                }
+                resultBox.value = data.sign;
+                errBox.classList.add('d-none');
+            }
+
+            function showError(message) {
+                errBox.textContent = message;
+                errBox.classList.remove('d-none');
+            }
+
+            function load() {
+                if (!currentId) return;
+                var body = new URLSearchParams();
+                body.append('id', currentId);
+                body.append('parameters', paramsInput.value || '');
+                body.append('secret', secretInput.value || '');
+                fetch('GetSign', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: body.toString()
+                })
+                    .then(function (resp) { return resp.json(); })
+                    .then(function (data) {
+                        if (!data.success) {
+                            showError(data.message || '获取参数签名失败');
+                            return;
+                        }
+                        render(data);
+                    })
+                    .catch(function () {
+                        showError('获取参数签名失败，请稍后再试');
+                    });
+            }
+
+            document.querySelectorAll('[data-sign-id]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    currentId = btn.getAttribute('data-sign-id');
+                    nameEl.textContent = btn.getAttribute('data-sign-name') || '';
+                    defaultParams = btn.getAttribute('data-sign-params') || '';
+                    paramsInput.value = defaultParams;
+                    secretInput.value = '';
+                    paramsBox.innerHTML = '';
+                    concatBox.textContent = '';
+                    dataBox.textContent = '';
+                    resultBox.value = '';
+                    errBox.classList.add('d-none');
+                    modal.show();
+                    load();
+                });
+            });
+
+            resetParamsBtn.addEventListener('click', function () {
+                paramsInput.value = defaultParams;
+                load();
+            });
+
+            recalcBtn.addEventListener('click', load);
+        })();
+    </script>
+}

@@ -13,6 +13,11 @@ public class GetEventbusPublishMessageRecordRequest : BasePaging
     public string ClientId { get; set; }
 
     /// <summary>
+    /// 业务标识（订单号、交易号等唯一特性字段）
+    /// </summary>
+    public string BizNo { get; set; }
+
+    /// <summary>
     /// 事件id
     /// </summary>
     public string EventId { get; set; }

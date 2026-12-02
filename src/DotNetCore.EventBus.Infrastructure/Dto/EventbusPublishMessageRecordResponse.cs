@@ -22,6 +22,11 @@ public class EventbusPublishMessageRecordResponse
     public string ClientId { get; set; }
 
     /// <summary>
+    /// Desc: 业务标识（订单号、交易号等唯一特性字段）
+    /// </summary>
+    public string BizNo { get; set; }
+
+    /// <summary>
     /// Desc: 事件id
     /// Default:
     /// Nullable:False

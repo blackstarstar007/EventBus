@@ -28,19 +28,25 @@
     <div class="card mb-4">
         <div class="card-body">
             <form method="get" class="row g-3">
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <input type="text" class="form-control"
                            name="ClientId"
                            value="@Context.Request.Query["ClientId"]"
                            placeholder="搜索发布应用id..." />
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
+                    <input type="text" class="form-control"
+                           name="BizNo"
+                           value="@Context.Request.Query["BizNo"]"
+                           placeholder="搜索业务编号..." />
+                </div>
+                <div class="col-md-2">
                     <input type="text" class="form-control"
                            name="EventId"
                            value="@Context.Request.Query["EventId"]"
                            placeholder="搜索事件id..." />
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <input type="text" class="form-control"
                            name="EventName"
                            value="@Context.Request.Query["EventName"]"
@@ -76,7 +82,7 @@
                                 <th>事件id</th>
                                 <th>事件名称</th>
                                 <th>发布应用</th>
-                                <th>事件数据</th>
+                                <th>业务编号</th>
                                 <th>状态</th>
                                 <th>重试次数</th>
                                 <th>执行记录</th>
@@ -97,11 +103,7 @@
                                         }
                                     </td>
                                     <td><span class="badge bg-secondary">@item.ClientId</span></td>
-                                    <td>
-                                        <span class="text-muted small" title="@item.EventData">
-                                            @(item.EventData != null && item.EventData.Length > 40 ? item.EventData.Substring(0, 40) + "..." : item.EventData)
-                                        </span>
-                                    </td>
+                                    <td><span class="text-muted small">@item.BizNo</span></td>
                                     <td>
                                         @if (item.Status == (int)EventStatusEnums.Successed)
                                         {
@@ -125,6 +127,13 @@
                                     <td>@item.CreatedTime</td>
                                     <td>
                                         <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button"
+                                                    class="btn btn-table-action btn-view"
+                                                    title="查看事件数据"
+                                                    data-msg-id="@item.Id"
+                                                    data-msg-name="@item.EventName">
+                                                <i class="bi bi-braces"></i>
+                                            </button>
                                             <a class="btn btn-table-action btn-view" title="查看执行记录" href="Detail?id=@item.Id">
                                                 <i class="bi bi-eye"></i>
                                             </a>
@@ -209,3 +218,93 @@
         </div>
     </div>
 </div>
+
+<!-- 事件数据模态框 -->
+<div class="modal fade" id="eventDataModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-braces"></i> 事件数据
+                    <span class="badge bg-info ms-2" id="eventDataName"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="eventDataError" class="alert alert-danger d-none"></div>
+                <pre class="mb-0"><code id="eventDataJson"></code></pre>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-search" id="eventDataCopyBtn">
+                    <i class="bi bi-clipboard"></i> 复制
+                </button>
+                <button type="button" class="btn btn-reset" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var modalEl = document.getElementById('eventDataModal');
+            var modal = new bootstrap.Modal(modalEl);
+            var nameEl = document.getElementById('eventDataName');
+            var errBox = document.getElementById('eventDataError');
+            var jsonBox = document.getElementById('eventDataJson');
+            var copyBtn = document.getElementById('eventDataCopyBtn');
+            var currentId = '';
+
+            function formatJson(text) {
+                if (!text) return '';
+                try {
+                    return JSON.stringify(JSON.parse(text), null, 2);
+                } catch (e) {
+                    return text;
+                }
+            }
+
+            function load() {
+                if (!currentId) return;
+                fetch('GetEventData?id=' + encodeURIComponent(currentId))
+                    .then(function (resp) { return resp.json(); })
+                    .then(function (data) {
+                        if (!data.success) {
+                            errBox.textContent = data.message || '获取事件数据失败';
+                            errBox.classList.remove('d-none');
+                            jsonBox.textContent = '';
+                            return;
+                        }
+                        errBox.classList.add('d-none');
+                        jsonBox.textContent = formatJson(data.eventData) || '（无事件数据）';
+                    })
+                    .catch(function () {
+                        errBox.textContent = '获取事件数据失败，请稍后再试';
+                        errBox.classList.remove('d-none');
+                        jsonBox.textContent = '';
+                    });
+            }
+
+            document.querySelectorAll('[data-msg-id]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    currentId = btn.getAttribute('data-msg-id');
+                    nameEl.textContent = btn.getAttribute('data-msg-name') || '';
+                    errBox.classList.add('d-none');
+                    jsonBox.textContent = '';
+                    modal.show();
+                    load();
+                });
+            });
+
+            copyBtn.addEventListener('click', function () {
+                if (!jsonBox.textContent) return;
+                navigator.clipboard.writeText(jsonBox.textContent).then(function () {
+                    copyBtn.innerHTML = '<i class="bi bi-check2"></i> 已复制';
+                    setTimeout(function () {
+                        copyBtn.innerHTML = '<i class="bi bi-clipboard"></i> 复制';
+                    }, 1500);
+                });
+            });
+        })();
+    </script>
+}
