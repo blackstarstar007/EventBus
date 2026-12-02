@@ -1,0 +1,60 @@
+@model DotNetCore.EventBus.Infrastructure.Models.EventbusConfig
+@{
+    ViewData["Title"] = "系统配置详情";
+}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@ViewData["Title"]</h2>
+        <a href="Index" class="btn btn-back">
+            <i class="bi bi-arrow-left"></i> 返回列表
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">ID</dt>
+                        <dd class="col-sm-8">@Model.Id</dd>
+
+                        <dt class="col-sm-4">Provider</dt>
+                        <dd class="col-sm-8"><span class="badge bg-info">@Model.Provider</span></dd>
+
+                        <dt class="col-sm-4">前缀标识</dt>
+                        <dd class="col-sm-8">@Model.TopicPrefix</dd>
+
+                        <dt class="col-sm-4">重试次数</dt>
+                        <dd class="col-sm-8">@Model.RetryCount</dd>
+
+                        <dt class="col-sm-4">重试间隔（秒）</dt>
+                        <dd class="col-sm-8">@Model.RetryInterval</dd>
+
+                        <dt class="col-sm-4">Redis 配置</dt>
+                        <dd class="col-sm-8"><pre class="mb-0">@Model.RedisConfigJson</pre></dd>
+
+                        <dt class="col-sm-4">备注</dt>
+                        <dd class="col-sm-8">@Model.Remark</dd>
+
+                        <dt class="col-sm-4">创建人</dt>
+                        <dd class="col-sm-8">@Model.CreatedName</dd>
+
+                        <dt class="col-sm-4">创建时间</dt>
+                        <dd class="col-sm-8">@Model.CreatedTime</dd>
+
+                        <dt class="col-sm-4">修改人</dt>
+                        <dd class="col-sm-8">@Model.ModifiedName</dd>
+
+                        <dt class="col-sm-4">修改时间</dt>
+                        <dd class="col-sm-8">@Model.ModifiedTime</dd>
+                    </dl>
+                </div>
+                <div class="card-footer d-flex justify-content-end">
+                    <a href="Edit?id=@Model.Id" class="btn btn-edit-solid">
+                        <i class="bi bi-pencil"></i> 编辑
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

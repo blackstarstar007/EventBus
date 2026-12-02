@@ -1,19 +1,19 @@
 using System.Net;
 using DotNetCore.EventBus.Infrastructure.Http;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
-using DotNetCore.EventBus.Infrastructure.Json;
 using DotNetCore.EventBus.Infrastructure.Models.Enums;
 using Microsoft.Extensions.Options;
 using Flurl.Http;
 using Microsoft.Extensions.Logging;
 using System.Data;
-using Dapper;
 using DotNetCore.EventBus.Infrastructure.Redis;
-using DotNetCore.EventBus.Infrastructure.Constant;
 using DotNetCore.EventBus.Infrastructure.Options;
-using DotNetCore.EventBus.Infrastructure.Dto;
 using DotNetCore.EventBus.Infrastructure.Models;
 using SqlSugar;
+using DotNetCore.EventBus.Infrastructure.Enums;
+using DotNetCore.EventBus.Infrastructure.Encrypt;
+using System.Text.Json;
+using System.Text.Encodings.Web;
 
 namespace DotNetCore.EventBus.Host.Processor;
 
@@ -27,6 +27,13 @@ public class DefaultProcessor : IProcessor
     private readonly FlurlHttpClient _flurlHttpClient;
     private readonly ISqlSugarClient _db;
     private readonly IRedisService _redisService;
+
+    private readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions
+    {
+        // 允许中文、特殊符号等不被转义
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping 
+    };
+
 
     /// <summary>
     /// 构造函数
@@ -54,50 +61,46 @@ public class DefaultProcessor : IProcessor
     /// <param name="topic"></param>
     /// <param name="value"></param>
     /// <returns></returns>
-    public async Task<bool> ProcessAsync(string group, string topic, string value)
+    public async Task<bool> ProcessAsync(string eventId, string group, string topic, string value)
     {
-        var eventId = string.Empty;
         try
         {
             _logger.LogDebug("【事件总线】，开始处理handle api，事件名称：{@topic}，入参：{@value}", topic, value);
             if (string.IsNullOrEmpty(value))
             {
-                _logger.LogDebug("【事件总线】，事件名称：{@topic}，消息内容为空", topic);
+                _logger.LogInformation("【事件总线】，事件名称：{@topic}，消息内容为空", topic);
                 return false;
             }
-            var obj = value.ToObj<EventBusPublishRequest>();
-            // 订阅者列表事件执行
-            // 1. 得到应用api调用token
-            // 2. 根据token调用api执行回调
-            eventId = obj.EventId;
-            var eventName = topic.Replace($"{_eventbusOptions.Prefix}_", "");
-
-            // 获取订阅者列表
-            var subscribeEventList = await this.GetSubscribeEventList(eventName);
+            var eventCode = topic.Replace($"{_eventbusOptions.Prefix}_", "");
+            // 获取订阅列表
+            var subscribeEventList = await this.GetSubscribeEventList(eventCode);
             var eventSubscribeMessageRecords = await this.GetEventSubscribeMessageRecord(eventId);
 
             _logger.LogInformation("【事件总线】，事件名称：{@topic}，订阅列表总数：{@count}", topic, subscribeEventList.Count);
             foreach (var subscribeEvent in subscribeEventList)
             {
+                
                 var isExistRecord = eventSubscribeMessageRecords?
                     .Where(x => x.EventId == eventId && x.SubscribeId == subscribeEvent.Id && x.Status == (int)EventStatusEnums.Successed)
                     .Any();
                 if (isExistRecord == true)
                 {
-                    _logger.LogInformation("【事件总线】，事件名称：{@topic}，订阅clientId：{@clientId}，事件名称：{@eventName}，已经执行调用，请勿重复执行", topic, subscribeEvent.ClientId, eventName);
+                    _logger.LogInformation("【事件总线】，事件名称：{@topic}，订阅clientId：{@clientId}，事件编码：{@eventCode}，已经执行调用，请勿重复执行", topic, subscribeEvent.ClientId, eventCode);
                     continue;
                 }
                 var clientId = subscribeEvent.ClientId;
                 var tokeUrl = subscribeEvent.TokenUrl;
                 var apiUrl = subscribeEvent.ApiUrl;
                 var isValidToken = subscribeEvent.IsValidToken ?? false;
-                var model = new EventbusSubscribeMessageRecord()
+                var app = await this.GetApplications(clientId);
+                var eventbusSubscribeMessageRecord = new EventbusSubscribeMessageRecord()
                 {
                     Id = IdGenerateExtension.NewSequentialGuid(),
                     SubscribeId = subscribeEvent.Id,
                     SubscribeClientId = subscribeEvent.ClientId,
                     EventId = eventId,
-                    EventName = eventName,
+                    EventCode = eventCode,
+                    EventName = string.Empty,
                     Status = (int)EventStatusEnums.Successed,
                     RequestUrl = apiUrl,
                     RequestContent = value,
@@ -106,17 +109,30 @@ public class DefaultProcessor : IProcessor
                 _logger.LogInformation("【事件总线】，client：{@clientId}，调用执行api：{@apiUrl}", clientId, apiUrl);
                 try
                 {
-                    var token = await this.GetToken(subscribeEvent);
+                    var token = string.Empty;
+                    if (subscribeEvent.AuthType == (int)EventbusAuthType.OAuth2)
+                    {
+                        token = await this.GetToken(subscribeEvent, app.ClientSecret);
+                    }
+                    else if (subscribeEvent.AuthType == (int)EventbusAuthType.SignMd5)
+                    {
+                        var dictObj = JsonSerializer.Deserialize<Dictionary<string, object>>(value, _jsonOptions);
+                        var sigin = EncryptExtension.GetSignMd5(dictObj, app.ClientSecret);
+                        dictObj["Sign"] = sigin;
+                        value = JsonSerializer.Serialize(dictObj, _jsonOptions);
+                        // 最新的请求内容
+                        eventbusSubscribeMessageRecord.RequestContent = value;
+                    }
                     var result = await _flurlHttpClient.PostJson(apiUrl, value, isValidToken, token);
-                    model.ResponseStatus = result!.StatusCode;
-                    model.ResponseContent = await result!.GetStringAsync();
+                    eventbusSubscribeMessageRecord.ResponseStatus = result!.StatusCode;
+                    eventbusSubscribeMessageRecord.ResponseContent = await result!.GetStringAsync();
                     if (result?.StatusCode == (int)HttpStatusCode.OK)
                     {
                         _logger.LogDebug("【事件总线】，订阅者，{@clientId}，执行回调【{@apiUrl}】成功", clientId, apiUrl);
                     }
                     else
                     {
-                        model.Status = (int)EventStatusEnums.Failed;
+                        eventbusSubscribeMessageRecord.Status = (int)EventStatusEnums.Failed;
                         _logger.LogInformation("【事件总线】，订阅者，{@clientId}，执行回调【{@apiUrl}】失败", clientId, apiUrl);
                     }
                 }
@@ -124,28 +140,28 @@ public class DefaultProcessor : IProcessor
                 {
                     // handle timeout
                     _logger.LogError(ex, "【事件总线】，订阅者，{@clientId}，执行回调【{@apiUrl}】超时异常", clientId, apiUrl);
-                    model.ResponseStatus = ex.StatusCode;
-                    model.Status = (int)EventStatusEnums.Failed;
-                    model.Remark = "http超时异常，" + ex.StackTrace;
+                    eventbusSubscribeMessageRecord.ResponseStatus = ex.StatusCode;
+                    eventbusSubscribeMessageRecord.Status = (int)EventStatusEnums.Failed;
+                    eventbusSubscribeMessageRecord.Remark = "http超时异常，" + ex.StackTrace;
                 }
                 catch (FlurlHttpException ex)
                 {
                     // handle error response
                     _logger.LogError(ex, "【事件总线】，订阅者，{@clientId}，执行回调【{@apiUrl}】http异常", clientId, apiUrl);
-                    model.ResponseStatus = ex.StatusCode;
-                    model.Status = (int)EventStatusEnums.Failed;
-                    model.Remark = "http异常，" + ex.StackTrace;
+                    eventbusSubscribeMessageRecord.ResponseStatus = ex.StatusCode;
+                    eventbusSubscribeMessageRecord.Status = (int)EventStatusEnums.Failed;
+                    eventbusSubscribeMessageRecord.Remark = "http异常，" + ex.StackTrace;
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "【事件总线】，订阅者，{@clientId}，执行回调【{@apiUrl}】异常", clientId, apiUrl);
-                    model.ResponseStatus = 500;
-                    model.Status = (int)EventStatusEnums.Failed;
-                    model.Remark = "异常，" + ex.StackTrace;
+                    eventbusSubscribeMessageRecord.ResponseStatus = 500;
+                    eventbusSubscribeMessageRecord.Status = (int)EventStatusEnums.Failed;
+                    eventbusSubscribeMessageRecord.Remark = "异常，" + ex.StackTrace;
                 }
                 finally
                 {
-                    await this.CreateEventSubscribeMessageRecord(model);
+                    await this.CreateEventSubscribeMessageRecord(eventbusSubscribeMessageRecord);
                 }
             }
 
@@ -168,7 +184,7 @@ public class DefaultProcessor : IProcessor
     /// </summary>
     /// <param name="subscribe"></param>
     /// <returns></returns>
-    public async Task<string> GetToken(EventbusSubscribeList subscribe)
+    public async Task<string> GetToken(EventbusSubscribeList subscribe, string clientSecret)
     {
         var token = string.Empty;
         if (subscribe.IsValidToken == true)
@@ -176,11 +192,11 @@ public class DefaultProcessor : IProcessor
             var cacheKey = string.Empty;
             if (subscribe.ClientType == (int)ClientTypeEnums.Internal)
             {
-                cacheKey = $"{CacheKeyConstant.Prefix}:EventBus:Internal_token";
+                cacheKey = $"{_eventbusOptions.Prefix}:EventBus:Internal_token";
             }
             else
             {
-                cacheKey = $"{CacheKeyConstant.Prefix}:EventBus:{subscribe.ClientId}_token";
+                cacheKey = $"{_eventbusOptions.Prefix}:EventBus:{subscribe.ClientId}_token";
             }
             token = await _redisService.GetAsync<string>(cacheKey);
             if (!string.IsNullOrEmpty(token))
@@ -192,27 +208,39 @@ public class DefaultProcessor : IProcessor
             {
                 expiry = TimeSpan.FromSeconds((double)subscribe.TokenCacheDuration.Value / 2);
             }
-        
-            token = await _flurlHttpClient.GetToken(subscribe.TokenUrl, subscribe.ClientId, "", expiry);
+
+            token = await _flurlHttpClient.GetToken(subscribe.TokenUrl, subscribe.ClientId, clientSecret, expiry);
             await _redisService.SetAsync(cacheKey, token, expiry);
         }
         return token;
     }
+
+    /// <summary>
+    /// 获取应用信息
+    /// </summary>
+    /// <param name="clientId"></param>
+    /// <returns></returns>
+    public async Task<Applications> GetApplications(string clientId)
+    {
+        var result = await _db.CopyNew().Queryable<Applications>().Where(x => x.ClientId == clientId).FirstAsync();
+        return result;
+    }
+
     /// <summary>
     /// 通过事件名称获取订阅该事件的列表
     /// </summary>
     /// <param name="eventName"></param>
     /// <returns></returns>
-    public async Task<List<EventbusSubscribeList>> GetSubscribeEventList(string eventName)
+    public async Task<List<EventbusSubscribeList>> GetSubscribeEventList(string eventCode)
     {
-        var cacheKey = $"{CacheKeyConstant.Prefix}:EventBus:SubscribeEventList_{eventName}";
-        var result = await _redisService.GetAsync<List<EventbusSubscribeList>>(cacheKey);
-        if (result != null && result.Any())
-        {
-            return result;
-        }
-        result = await _db.CopyNew().Queryable<EventbusSubscribeList>().Where(x => x.EventName == eventName).ToListAsync();
-        await _redisService.SetAsync<List<EventbusSubscribeList>>(cacheKey, result, TimeSpan.FromDays(1));
+        // var cacheKey = $"{_eventbusOptions.Prefix}:EventBus:SubscribeEventList_{eventName}";
+        // var result = await _redisService.GetAsync<List<EventbusSubscribeList>>(cacheKey);
+        // if (result != null && result.Any())
+        // {
+        //     return result;
+        // }
+        var result = await _db.CopyNew().Queryable<EventbusSubscribeList>().Where(x => x.EventCode == eventCode).ToListAsync();
+        //await _redisService.SetAsync<List<EventbusSubscribeList>>(cacheKey, result, TimeSpan.FromDays(1));
         return result;
     }
 

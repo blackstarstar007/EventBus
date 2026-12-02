@@ -1,5 +1,3 @@
-using DotNetCore.EventBus.Infrastructure.Constant;
-using DotNetCore.EventBus.Infrastructure.Json;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Redis;
 using Flurl.Http;
@@ -13,19 +11,15 @@ public class FlurlHttpClient
 { 
     private readonly ILogger<FlurlHttpClient> _logger;
     private readonly IFlurlClient _flurlClient;
-    private readonly IOptions<AppSettings> _appSettings;
-    private readonly IRedisService _redisService;
 
     /// <summary>
     /// 构造函数
     /// </summary>
     /// <param name="logger"></param>
-    public FlurlHttpClient(ILogger<FlurlHttpClient> logger, IHttpClientFactory httpClientFactory, IOptions<AppSettings> appSettings, IRedisService redisService)
+    public FlurlHttpClient(ILogger<FlurlHttpClient> logger, IHttpClientFactory httpClientFactory)
     {
         _logger = logger;
         _flurlClient = new FlurlClient(httpClientFactory.CreateClient());
-        _appSettings = appSettings;
-        _redisService = redisService;
     }
 
     /// <summary>
@@ -35,29 +29,21 @@ public class FlurlHttpClient
     /// <returns></returns>
     public async Task<string> GetToken(string url, string clientId, string clientSecret, TimeSpan? expiry = null)
     {
-        var cacheKey = $"{CacheKeyConstant.Prefix}:{clientId}:token";
-        var token = await _redisService.GetAsync<string>(cacheKey);
-        if (!string.IsNullOrEmpty(token))
-        {
-            return token;
-        }
         var result = await _flurlClient.Request(url)
-                    .WithHeader("content-type", "application/x-www-form-urlencoded")
-                    .PostUrlEncodedAsync(new
-                    {
-                        grant_type = "client_credentials",
-                        client_id = clientId,
-                        client_secret = clientSecret,
-                    })
-                    .ReceiveJson<JObject>();
-        token = result.GetValue("access_token")?.ToString() ?? throw new InvalidOperationException("access_token参数不能为空");
-        var timeSpan = !expiry.HasValue ? TimeSpan.FromHours(1) : expiry;
-        await _redisService.SetAsync(cacheKey, token, timeSpan.Value);
+            .WithHeader("content-type", "application/x-www-form-urlencoded")
+            .PostUrlEncodedAsync(new
+            {
+                grant_type = "client_credentials",
+                client_id = clientId,
+                client_secret = clientSecret,
+            })
+            .ReceiveJson<JObject>();
+        var token = result.GetValue("access_token")?.ToString() ?? throw new InvalidOperationException("access_token参数不能为空");
         return token;
     }
 
     /// <summary>
-    /// PostJson
+    /// Post请求
     /// </summary>
     /// <param name="url"></param>
     /// <param name="request"></param>

@@ -44,16 +44,18 @@ public class DefaultConsumerClient : IConsumerClient
     /// <param name="num"></param>
     /// <param name="ct"></param>
     /// <returns></returns>
-    public async Task<List<ConsumerResult>> Consume(List<string> topics, int num, CancellationToken ct = default)
+    public async Task<List<ConsumerResult>> Consume(List<string> topics, CancellationToken ct = default)
     {
         var messages = await _db.Queryable<EventbusPublishMessageRecord>()
             .Where(m => m.Status == (int)EventStatusEnums.Unprocessed && topics.Contains(m.EventCode))
             .OrderBy(m => m.CreatedTime)
-            .Select(m=>new ConsumerResult{
+            .Select(m=>new ConsumerResult
+            {
+                EventId = m.EventId,
                 Topic = m.EventCode,
                 Message = m.EventData
             })
-            .Take(num) // 每次拉取 50 条，防止内存溢出
+            .Take(50) // 每次拉取 10 条，防止内存溢出
             .ToListAsync(ct);
         return messages;
     }

@@ -48,6 +48,7 @@ namespace GroupOrder.EventBus.Worker.Host
         {
             _logger.LogInformation($"{_serviceDesc}，3s后开始执行");
             await Task.Delay(1000 * 3); // 5s后开始
+
             // 获取事件分组列表
             var groupList = await _db.Queryable<EventbusGroup>().ToListAsync();
             var registerEventList = await _db.Queryable<EventbusRegisterList>().ToListAsync();
@@ -59,8 +60,9 @@ namespace GroupOrder.EventBus.Worker.Host
             foreach (var group in groupList)
             {
                 // 获取分组中对应的的topic列表
+                var groupCode = group.GroupCode;
                 var currTopicList = registerEventList
-                    .Where(x => x.GroupCode == group.GroupCode)
+                    .Where(x => x.GroupCode == groupCode)
                     .Select(x => x.EventCode)
                     .ToList();
                 if (currTopicList != null && currTopicList.Any())
@@ -70,28 +72,38 @@ namespace GroupOrder.EventBus.Worker.Host
                         var process = await _processorFacotory.CreateDefaultAsync();
                         if (process == null)
                         {
-                            _logger.LogInformation("【事件总线】，分组：{@group}，未找到消息处理代理类", group);
+                            _logger.LogInformation("【事件总线】，分组：{@groupCode}，未找到消息处理代理类", groupCode);
                             return;
                         }
-                        //await _consumerClient.Listening(currTopicList, group.GroupCode, currGroupId, _pollingDelay);
-                        var consumerResults = await _consumerClient.Consume(currTopicList, 1, ct);
-                        foreach (var consumerResult in consumerResults)
+                        while (true)
                         {
-                            var topic = consumerResult.Topic;
-                            var message = consumerResult.Message; // Encoding.UTF8.GetString(consumerResult.Message.Value);
-                            var processResult = await process.ProcessAsync(group.GroupCode, topic, message);
-                            _logger.LogInformation("【事件总线】，分组：{@group}，处理结果：{@processResult}", group, processResult);
-                            await _consumerClient.Commit();
+                            var consumerResults = await _consumerClient.Consume(currTopicList, ct);
+                            if (consumerResults == null || !consumerResults.Any())
+                            {
+                                _logger.LogInformation("【事件总线】，分组：{@groupCode}，未拉取到消息", groupCode);
+                                await Task.Delay(100, ct); 
+                                continue;
+                            }
+                            foreach (var consumerResult in consumerResults)
+                            {
+                                var topic = consumerResult.Topic;
+                                var message = consumerResult.Message; // Encoding.UTF8.GetString(consumerResult.Message.Value);
+                                var processResult = await process.ProcessAsync(consumerResult.EventId, group.GroupCode, topic, message);
+                                _logger.LogInformation("【事件总线】，分组：{@groupCode}，处理结果：{@processResult}", groupCode, processResult);
+                                await _consumerClient.Commit();
+                            }
                         }
 
                     });
                     consumerTasks.Add(task);
-                    _logger.LogInformation($"{_serviceDesc}，分组：{group.GroupCode}，启动成功");
+                    _logger.LogInformation($"{_serviceDesc}，分组：{groupCode}，启动成功");
                 }
             }
             await Task.WhenAll(consumerTasks);
 
             _logger.LogInformation($"{_serviceDesc}，启动完毕。");
+
+            await Task.Delay(1000 * 5, ct); // 每5s执行一次
         }
 
         /// <summary>

@@ -42,7 +42,8 @@ namespace DotNetCore.EventBus
                 typeof(EventbusRegisterList),
                 typeof(EventbusSubscribeList),
                 typeof(EventbusPublishMessageRecord),
-                typeof(EventbusSubscribeMessageRecord));
+                typeof(EventbusSubscribeMessageRecord),
+                typeof(EventbusConfig));
 
             // CodeFirst 部分版本不会创建非唯一索引，按实体索引定义补齐
             var prefix = _eventbusOptions.Value.Prefix;

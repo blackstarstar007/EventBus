@@ -2,31 +2,49 @@ using SqlSugar;
 
 namespace DotNetCore.EventBus.Infrastructure.Models;
 
-[SugarTable("eventbus_configs")]
+/// <summary>
+/// 事件总线配置
+/// </summary>
+[SugarTable("eventbus_config")]
 public class EventbusConfig
 {
     /// <summary>
-    /// 自增id
+    /// 主键编号
     /// </summary>
     [SugarColumn(IsPrimaryKey = true, IsIdentity = true, ColumnName = "id")]
-    public int Id { get; set; } = 1;
+    public int Id { get; set; }
+
     /// <summary>
-    /// 队列提供者
+    /// Provider 类型：Default、Redis、Kafka
     /// </summary>
+    [SugarColumn(ColumnName = "provider", Length = 50, DefaultValue = "Default")]
     public string Provider { get; set; } = "Default";
-    public string TopicPrefix { get; set; } = "dotnet_eventbus";
+
     /// <summary>
-    /// 重试次数
+    /// 前缀标识
     /// </summary>
+    [SugarColumn(ColumnName = "topic_prefix", Length = 100, IsNullable = true)]
+    public string TopicPrefix { get; set; } = "dotnet_eventbus";
+
+    /// <summary>
+    /// 重试次数，默认3次
+    /// </summary>
+    [SugarColumn(ColumnName = "retry_count", DefaultValue = "3")]
     public int RetryCount { get; set; } = 3;
-    
-    // 数据库里存 "5,10,30"，代码里转为数组
-    public string RetryInterval { get; set; } = "5,10,30"; 
-    
-    // 存储 JSON 字符串
+
+    /// <summary>
+    /// 重试间隔，数据库里存 "5,10,30"，代码里转为数组
+    /// </summary>
+    [SugarColumn(ColumnName = "retry_interval", Length = 100, IsNullable = true)]
+    public string RetryInterval { get; set; } = "5,10,30";
+
+    /// <summary>
+    /// Redis 配置（存储 JSON 字符串）
+    /// </summary>
+    [SugarColumn(ColumnName = "redis_config_json", IsNullable = true, ColumnDataType = "text")]
     public string RedisConfigJson { get; set; }
 
-     #region 审计字段
+    #region 审计字段
         /// <summary>
         /// 创建人id
         /// </summary>

@@ -1,0 +1,79 @@
+@model DotNetCore.EventBus.Infrastructure.Dto.EventbusConfigCreateRequest
+@{
+    ViewData["Title"] = "新增系统配置";
+}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@ViewData["Title"]</h2>
+        <a href="Index" class="btn btn-back">
+            <i class="bi bi-arrow-left"></i> 返回列表
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <form method="post" action="Create">
+                        @if (ViewData["Error"] != null)
+                        {
+                            <div class="alert alert-danger">@ViewData["Error"]</div>
+                        }
+
+                        <!-- Provider 下拉框 -->
+                        <div class="mb-3">
+                            <label class="form-label">Provider</label>
+                            <select class="form-select" name="Provider">
+                                @foreach (var provider in (IEnumerable<string>)ViewBag.Providers)
+                                {
+                                    <option value="@provider" selected="@(Model.Provider == provider)">@provider</option>
+                                }
+                            </select>
+                            <small class="form-text text-muted">选择事件总线实现：Default、Redis、Kafka</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">前缀标识</label>
+                            <input class="form-control" name="TopicPrefix" value="@Model.TopicPrefix"
+                                   placeholder="请输入前缀标识，如：dotnet_eventbus" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">重试次数</label>
+                            <input class="form-control" name="RetryCount" type="number" min="0"
+                                   value="@Model.RetryCount" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">重试间隔（秒）</label>
+                            <input class="form-control" name="RetryInterval" value="@Model.RetryInterval"
+                                   placeholder="请输入以英文逗号分隔的正整数，如：5,10,30" />
+                            <small class="form-text text-muted">数据库存储为逗号分隔字符串，代码里转为数组</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Redis 配置（JSON）</label>
+                            <textarea class="form-control" name="RedisConfigJson" rows="3"
+                                      placeholder="请输入 Redis 配置 JSON（可选）">@Model.RedisConfigJson</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">备注</label>
+                            <textarea class="form-control" name="Remark" rows="3"
+                                      placeholder="请输入备注（可选）">@Model.Remark</textarea>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <button type="reset" class="btn btn-reset me-md-2">
+                                <i class="bi bi-arrow-clockwise"></i> 重置
+                            </button>
+                            <button type="submit" class="btn btn-save">
+                                <i class="bi bi-check-circle"></i> 创建配置
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -6,10 +6,10 @@ using SqlSugar;
 using DotNetCore.EventBus.Infrastructure.Results;
 using DotNetCore.EventBus.Infrastructure.Paged;
 using DotNetCore.EventBus.Infrastructure.Redis;
-using DotNetCore.EventBus.Infrastructure.Constant;
-using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Dto;
 using DotNetCore.EventBus.Infrastructure.Models;
+using DotNetCore.EventBus.Infrastructure.Options;
+using Microsoft.Extensions.Options;
 
 namespace Samples.DotNetCore.EventBus.Controllers
 {
@@ -22,14 +22,19 @@ namespace Samples.DotNetCore.EventBus.Controllers
         private readonly ILogger<EventBusController> _logger;
         private readonly ISqlSugarClient _db;
         private readonly IRedisService _redisService;
+        private readonly EventbusOptions _eventbusOptions;
+
+
 
         public EventBusController(ILogger<EventBusController> logger,
             ISqlSugarClient db, 
-            IRedisService redisService)
+            IRedisService redisService,
+            IOptions<EventbusOptions> eventbusOptions)
         {
             _logger = logger;
             _db = db; 
             _redisService = redisService;
+            _eventbusOptions = eventbusOptions.Value;
         }
 
         [HttpGet("Index")]
@@ -205,7 +210,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     throw new BusOperationException("修改订阅失败");
                 }
             }
-            var cacheKey = $"{CacheKeyConstant.Prefix}:EventBus:SubscribeEventList_{request.EventName}";
+            var cacheKey = $"{_eventbusOptions.Prefix}:EventBus:SubscribeEventList_{request.EventName}";
             await _redisService.RemoveAsync(cacheKey);
             return result.SetSuccess(true);
         }
@@ -286,27 +291,28 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 throw new BusOperationException("应用id不能为空");
             }
-            if (string.IsNullOrEmpty(request.EventName))
+            if (string.IsNullOrEmpty(request.EventCode))
             {
-                throw new BusOperationException("发布消息名称不能为空");
+                throw new BusOperationException("发布消息代码不能为空");
             }
             if (string.IsNullOrEmpty(request.EventData))
             {
                 throw new BusOperationException("发布消息内容不能为空");
             }
             var isExists = await _db.Queryable<EventbusRegisterList>()
-               .Where(x => x.EventName == request.EventName)
+               .Where(x => x.EventCode == request.EventCode)
                .AnyAsync();
             if (!isExists)
             {
-                throw new BusOperationException("未注册的事件名称，发布消息失败");
+                throw new BusOperationException("未注册的事件代码，发布消息失败");
             }
             var record = new EventbusPublishMessageRecord()
             {
                 Id = IdGenerateExtension.NewSequentialGuid(),
                 ClientId = request.ClientId,
                 EventId = request.EventId,
-                EventName = request.EventName,
+                EventCode = request.EventCode,
+                EventName = string.Empty,
                 EventData = request.EventData,
                 Status = (int)EventStatusEnums.Unprocessed,
                 CreatedTime = DateTime.Now,

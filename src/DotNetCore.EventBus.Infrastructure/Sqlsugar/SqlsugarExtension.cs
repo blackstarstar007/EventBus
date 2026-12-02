@@ -19,7 +19,7 @@ namespace DotNetCore.EventBus.Infrastructure.Sqlsugar
             var confList = new List<ConnectionConfig>();
             var dbConnectionString = configuration.GetSection("Mysql:ConnectionString").Get<string>();
             // 读取配置
-            var tablePrefix = configuration["EventBus:TopicPrefix"] ?? "";
+            var tablePrefix = configuration["EventBus:Prefix"] ?? "";
             // 业务主库
             var connConfig1 = new ConnectionConfig()
             {

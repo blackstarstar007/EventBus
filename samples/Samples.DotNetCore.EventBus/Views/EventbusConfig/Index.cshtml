@@ -1,0 +1,148 @@
+@model DotNetCore.EventBus.Infrastructure.ViewModel.EventbusConfigViewModel
+@{
+    ViewData["Title"] = "系统配置";
+}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@ViewData["Title"]</h2>
+        <a class="btn btn-add" href="Create">
+            <i class="bi bi-plus-circle"></i> 新增配置
+        </a>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <!-- 搜索框 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <select class="form-select" name="Provider">
+                        <option value="">全部 Provider</option>
+                        @foreach (var provider in Model.Providers)
+                        {
+                            <option value="@provider" selected="@(Context.Request.Query["Provider"] == provider)">@provider</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <input type="text" class="form-control" name="TopicPrefix"
+                           value="@Context.Request.Query["TopicPrefix"]"
+                           placeholder="搜索前缀标识..." />
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-search">
+                        <i class="bi bi-search"></i> 搜索
+                    </button>
+                    <a class="btn btn-reset" href="Index">重置</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 数据表格 -->
+    <div class="card">
+        <div class="card-body">
+            @if (Model.Page.Items.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Provider</th>
+                                <th>前缀标识</th>
+                                <th>重试次数</th>
+                                <th>重试间隔</th>
+                                <th>Redis 配置</th>
+                                <th>创建人</th>
+                                <th>创建时间</th>
+                                <th>修改时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Page.Items)
+                            {
+                                <tr>
+                                    <td>@item.Id</td>
+                                    <td><span class="badge bg-info">@item.Provider</span></td>
+                                    <td>@item.TopicPrefix</td>
+                                    <td>@item.RetryCount</td>
+                                    <td>@item.RetryInterval</td>
+                                    <td>
+                                        @if (string.IsNullOrEmpty(item.RedisConfigJson))
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                        else
+                                        {
+                                            <span title="@item.RedisConfigJson">@(item.RedisConfigJson.Length > 30 ? item.RedisConfigJson.Substring(0, 30) + "..." : item.RedisConfigJson)</span>
+                                        }
+                                    </td>
+                                    <td>@item.CreatedName</td>
+                                    <td>@item.CreatedTime</td>
+                                    <td>@item.ModifiedTime</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a class="btn btn-table-action btn-view" title="查看" href="Detail?id=@item.Id">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a class="btn btn-table-action btn-edit" title="编辑" href="Edit?id=@item.Id">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <button type="button"
+                                                    class="btn btn-table-action btn-delete"
+                                                    title="删除"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#deleteModal-@item.Id">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+
+                                        <div class="modal fade" id="deleteModal-@item.Id" tabindex="-1">
+                                            <div class="modal-dialog">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">确认删除</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        确定要删除配置 <strong>@item.TopicPrefix</strong> 吗？
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-reset" data-bs-dismiss="modal">取消</button>
+                                                        <form method="post" action="Delete">
+                                                            <input type="hidden" name="id" value="@item.Id" />
+                                                            <button type="submit" class="btn btn-delete-confirm">确认删除</button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @await Html.PartialAsync("_Pagination", Model.Page)
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox display-1 text-muted"></i>
+                    <h4 class="mt-3">暂无数据</h4>
+                    <p class="text-muted">没有找到匹配的配置</p>
+                    <a class="btn btn-add mt-2" href="Create">
+                        <i class="bi bi-plus-circle"></i> 创建第一条配置
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>

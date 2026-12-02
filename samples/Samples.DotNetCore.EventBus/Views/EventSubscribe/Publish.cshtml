@@ -1,0 +1,124 @@
+@model DotNetCore.EventBus.Infrastructure.ViewModel.EventbusSubscribePublishViewModel
+@{
+    ViewData["Title"] = "发布消息";
+    var selectedClientId = string.IsNullOrEmpty(Model.Request?.ClientId)
+        ? Model.Subscribe.ClientId
+        : Model.Request.ClientId;
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@ViewData["Title"]</h2>
+        <a href="Index" class="btn btn-back">
+            <i class="bi bi-arrow-left"></i> 返回列表
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-9 col-lg-8">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">
+                        <i class="bi bi-broadcast"></i> 订阅事件信息
+                    </h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <span class="text-muted small">事件编码：</span>
+                            <span class="badge bg-light text-dark">@Model.Register.EventCode</span>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <span class="text-muted small">事件名称：</span>
+                            <span class="badge bg-info">@Model.Register.EventName</span>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <span class="text-muted small">订阅应用：</span>
+                            <span class="badge bg-secondary">@Model.Subscribe.ClientId</span>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <span class="text-muted small">回调地址：</span>
+                            <span class="text-muted small">@Model.Subscribe.ApiUrl</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <form method="post" action="Publish">
+                        <input type="hidden" name="SubscribeId" value="@Model.Subscribe.Id" />
+                        @if (ViewData["Error"] != null)
+                        {
+                            <div class="alert alert-danger">@ViewData["Error"]</div>
+                        }
+
+                        <div class="mb-3">
+                            <label class="form-label">发布应用</label>
+                            <select class="form-select" name="ClientId">
+                                <option value="">请选择发布应用</option>
+                                @foreach (var app in Model.Applications)
+                                {
+                                    <option value="@app.ClientId" selected="@(selectedClientId == app.ClientId)">
+                                        @app.ClientId@(app.Status == 1 ? "" : "（已禁用）")
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">事件ID</label>
+                            <input class="form-control" name="EventId" value="@Model.Request?.EventId"
+                                   placeholder="用于幂等处理，留空则自动生成" />
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label class="form-label mb-0">事件数据</label>
+                                <button type="button" class="btn btn-link btn-sm p-0" id="fillExampleBtn">
+                                    填入事件参数
+                                </button>
+                            </div>
+                            <textarea class="form-control mt-2" id="eventDataInput" name="EventData"
+                                      rows="8" placeholder="请输入事件消息业务json数据">@Model.Request?.EventData</textarea>
+                            <small class="form-text text-muted">
+                                默认使用该订阅事件对应注册信息的事件参数（EventParams）作为消息实体，可修改后发布
+                            </small>
+                            <textarea id="eventParamsTemplate" class="d-none" readonly>@Model.Register.EventParams</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">备注</label>
+                            <textarea class="form-control" name="Remark" rows="2"
+                                      placeholder="请输入备注（选填）">@Model.Request?.Remark</textarea>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="Index" class="btn btn-reset me-md-2">
+                                <i class="bi bi-x-circle"></i> 取消
+                            </a>
+                            <button type="submit" class="btn btn-save">
+                                <i class="bi bi-send"></i> 发布消息
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var dataInput = document.getElementById('eventDataInput');
+            var template = document.getElementById('eventParamsTemplate');
+            var fillBtn = document.getElementById('fillExampleBtn');
+
+            fillBtn.addEventListener('click', function () {
+                var example = template ? template.value : '';
+                if (!dataInput.value.trim() || confirm('将使用事件参数覆盖当前事件数据，确定继续吗？')) {
+                    dataInput.value = example;
+                }
+            });
+        })();
+    </script>
+}

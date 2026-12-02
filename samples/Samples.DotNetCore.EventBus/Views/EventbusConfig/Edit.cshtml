@@ -1,0 +1,75 @@
+@model DotNetCore.EventBus.Infrastructure.Dto.EventbusConfigEditRequest
+@{
+    ViewData["Title"] = "编辑系统配置";
+}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@ViewData["Title"]</h2>
+        <a href="Index" class="btn btn-back">
+            <i class="bi bi-arrow-left"></i> 返回列表
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <form method="post" action="Edit">
+                        <input type="hidden" name="Id" value="@Model.Id" />
+                        @if (ViewData["Error"] != null)
+                        {
+                            <div class="alert alert-danger">@ViewData["Error"]</div>
+                        }
+
+                        <div class="mb-3">
+                            <label class="form-label">Provider</label>
+                            <select class="form-select" name="Provider">
+                                @foreach (var provider in (IEnumerable<string>)ViewBag.Providers)
+                                {
+                                    <option value="@provider" selected="@(Model.Provider == provider)">@provider</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">前缀标识</label>
+                            <input class="form-control" name="TopicPrefix" value="@Model.TopicPrefix" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">重试次数</label>
+                            <input class="form-control" name="RetryCount" type="number" min="0"
+                                   value="@Model.RetryCount" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">重试间隔（秒）</label>
+                            <input class="form-control" name="RetryInterval" value="@Model.RetryInterval" />
+                            <small class="form-text text-muted">如：5,10,30</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Redis 配置（JSON）</label>
+                            <textarea class="form-control" name="RedisConfigJson" rows="3">@Model.RedisConfigJson</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">备注</label>
+                            <textarea class="form-control" name="Remark" rows="3"
+                                      placeholder="请输入备注（可选）">@Model.Remark</textarea>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="Detail?id=@Model.Id" class="btn btn-view me-md-2">
+                                <i class="bi bi-eye"></i> 查看
+                            </a>
+                            <button type="submit" class="btn btn-save">
+                                <i class="bi bi-check-circle"></i> 保存
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -60,7 +60,7 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         /// <summary>
         /// 请求内容
         /// </summary>
-        [SugarColumn(ColumnName = "request_content", IsNullable = true, ColumnDataType = "text")]
+        [SugarColumn(ColumnName = "request_content", IsNullable = true, ColumnDataType = "longtext")]
         public string RequestContent { get; set; }
 
         /// <summary>
@@ -72,13 +72,13 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         /// <summary>
         /// 响应内容
         /// </summary>
-        [SugarColumn(ColumnName = "response_content", IsNullable = true, Length = 500)]
+        [SugarColumn(ColumnName = "response_content", IsNullable = true, ColumnDataType = "longtext")]
         public string ResponseContent { get; set; }
 
         /// <summary>
         /// 备注
         /// </summary>
-        [SugarColumn(ColumnName = "remark", IsNullable = true, ColumnDataType = "text")]
+        [SugarColumn(ColumnName = "remark", IsNullable = true, ColumnDataType = "longtext")]
         public string Remark { get; set; }
 
         /// <summary>
