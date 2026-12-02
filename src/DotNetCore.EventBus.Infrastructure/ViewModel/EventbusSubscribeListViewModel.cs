@@ -3,8 +3,8 @@ using DotNetCore.EventBus.Infrastructure.Paged;
 
 namespace DotNetCore.EventBus.Infrastructure.ViewModel
 {
-    public class SubscribeEventListViewModel
+    public class EventbusSubscribeListViewModel
     {
-        public PaginationViewModel<QuerySubscribeEventListResponse> Page { get; set; }
+        public PaginationViewModel<QueryEventbusSubscribeListResponse> Page { get; set; }
     }
 }

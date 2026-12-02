@@ -1,4 +1,4 @@
-﻿@model DotNetCore.EventBus.Infrastructure.ViewModel.RegisterEventListViewModel
+﻿@model DotNetCore.EventBus.Infrastructure.ViewModel.EventbusRegisterListViewModel
 @{
     ViewData["Title"] = "注册事件";
 }
@@ -29,7 +29,7 @@
                 <div class="col-md-3">
                     <select class="form-select" name="GroupCode">
                         <option value="">全部分组</option>
-                        @foreach (var group in (List<DotNetCore.EventBus.Infrastructure.Models.EventGroup>)ViewBag.Groups)
+                        @foreach (var group in (List<DotNetCore.EventBus.Infrastructure.Models.EventbusGroup>)ViewBag.Groups)
                         {
                             <option value="@group.GroupCode" selected="@(Context.Request.Query["GroupCode"] == group.GroupCode)">
                                 @group.GroupName

@@ -1,18 +1,11 @@
-﻿using DotNetCore.EventBus.Host;
+﻿using DotNetCore.EventBus.Default;
+using DotNetCore.EventBus.Host;
 using DotNetCore.EventBus.Infrastructure.Http;
-using DotNetCore.EventBus.Infrastructure.Kafka;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Redis;
 using DotNetCore.EventBus.Infrastructure.Sqlsugar;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using MySql.Data.MySqlClient;
-using StackExchange.Redis;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace DotNetCore.EventBus
 {
@@ -23,9 +16,8 @@ namespace DotNetCore.EventBus
         /// </summary>
         /// <param name="services"></param>
         /// <returns></returns>
-        public static IServiceCollection AddEventBus(this IServiceCollection services, IConfiguration configuration, Action<EventbusOptions> setupAction)
+        public static IServiceCollection AddEventBus(this IServiceCollection services, IConfiguration configuration)
         {
-            services.Configure<MySqlOptions>(configuration.GetSection("Mysql"));
             services.Configure<EventbusOptions>(configuration.GetSection("EventBus"));
             // redis
             services.AddRedis(configuration);
@@ -35,11 +27,34 @@ namespace DotNetCore.EventBus
             services.AddHttpClient();
             services.AddFlurlHttpClient();
             
-            services.AddSingleton<KafkaConsumerClient>();
-            services.AddSingleton<KafkaProduceClient>();
+            // services.AddSingleton<KafkaConsumerClient>();
+            // services.AddSingleton<KafkaProduceClient>();
             services.AddSingleton<MysqlInitialization>();
             // 监听消息
             services.AddMonitorService();
+
+
+            var options = configuration.GetSection("EventBus").Get<EventbusOptions>();
+            if (options == null)
+            {
+                throw new ArgumentNullException("EventBus配置不能为空");
+            }
+            
+            // 必须将发布者和消费者注册为单例或作用域（视具体实现而定）
+            switch (options.Provider.ToLower())
+            {
+                case "redis":
+                    //services.AddRedisEventBus(options); // 扩展方法在 Redis 项目中
+                    break;
+                case "kafka":
+                    //services.AddKafkaEventBus(options); // 扩展方法在 Kafka 项目中
+                    break;
+                case "default":
+                default:
+                    services.AddDefaultEventBus(options);    // 扩展方法在 Default 项目中
+                    break;
+            }
+
             return services;
         }
     }

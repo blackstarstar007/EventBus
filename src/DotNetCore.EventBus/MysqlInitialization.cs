@@ -1,6 +1,4 @@
-﻿using Dapper;
-using DotNetCore.EventBus.Infrastructure.Kafka;
-using DotNetCore.EventBus.Infrastructure.Models;
+﻿using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -15,7 +13,7 @@ namespace DotNetCore.EventBus
     {
         private readonly ILogger<MysqlInitialization> _logger;
         private readonly IOptions<EventbusOptions> _eventbusOptions;
-        private readonly KafkaConsumerClient _kafkaConsumerClient;
+        // private readonly KafkaConsumerClient _kafkaConsumerClient;
         private readonly ISqlSugarClient _db;
 
         /// <summary>
@@ -27,12 +25,10 @@ namespace DotNetCore.EventBus
         /// <param name="db"></param>
         public MysqlInitialization(ILogger<MysqlInitialization> logger,
             IOptions<EventbusOptions> eventbusOptions,
-            KafkaConsumerClient kafkaConsumerClient,
             ISqlSugarClient db)
         {
             _logger = logger;
             _eventbusOptions = eventbusOptions;
-            _kafkaConsumerClient = kafkaConsumerClient;
             _db = db;
         }
 
@@ -42,24 +38,24 @@ namespace DotNetCore.EventBus
 
             _db.CodeFirst.InitTables(
                 typeof(Applications),
-                typeof(EventGroup),
-                typeof(RegisterEventList),
-                typeof(SubscribeEventList),
-                typeof(EventPublishMessageRecord),
-                typeof(EventSubscribeMessageRecord));
+                typeof(EventbusGroup),
+                typeof(EventbusRegisterList),
+                typeof(EventbusSubscribeList),
+                typeof(EventbusPublishMessageRecord),
+                typeof(EventbusSubscribeMessageRecord));
 
             // CodeFirst 部分版本不会创建非唯一索引，按实体索引定义补齐
-            var prefix = _eventbusOptions.Value.TopicPrefix;
-            EnsureIndex($"{prefix}_event_register_list", "idx_group_code", false, "group_code");
-            EnsureIndex($"{prefix}_event_subscribe_list", "idx_event_name", false, "client_id", "event_name");
-            EnsureIndex($"{prefix}_event_publish_message_record", "idx_event_name", false, "event_name", "created_time");
-            EnsureIndex($"{prefix}_event_subscribe_message_record", "idx_event_id", false, "event_id", "event_name", "created_time");
+            var prefix = _eventbusOptions.Value.Prefix;
+            EnsureIndex($"{prefix}_eventbus_register_list", "idx_group_code", false, "group_code");
+            EnsureIndex($"{prefix}_eventbus_subscribe_list", "idx_event_name", false, "client_id", "event_name");
+            EnsureIndex($"{prefix}_eventbus_publish_message_record", "idx_event_name", false, "event_name", "created_time");
+            EnsureIndex($"{prefix}_eventbus_subscribe_message_record", "idx_event_id", false, "event_id", "event_name", "created_time");
             _logger.LogDebug("初始化数据表完成");
 
-            // 初始化topic
-            var topicName = $"{_eventbusOptions.Value.TopicPrefix}_test";
-            var res = await _kafkaConsumerClient.CreateTopics(new List<string>() { topicName });
-            _logger.LogDebug($"初始化消息topic：【{topicName}】，结果：" + res);
+            // // 初始化topic
+            // var topicName = $"{_eventbusOptions.Value.TopicPrefix}_test";
+            // var res = await _kafkaConsumerClient.CreateTopics(new List<string>() { topicName });
+            // _logger.LogDebug($"初始化消息topic：【{topicName}】，结果：" + res);
         }
 
         private void EnsureIndex(string tableName, string indexName, bool isUnique, params string[] columns)

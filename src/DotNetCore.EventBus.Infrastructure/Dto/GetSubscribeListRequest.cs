@@ -23,7 +23,7 @@ public class GetSubscribeListRequest : BasePaging
     public string EventName { get; set; }
 }
 
-public class QuerySubscribeEventListResponse
+public class QueryEventbusSubscribeListResponse
 {
     /// <summary>
     /// Desc:主键编号

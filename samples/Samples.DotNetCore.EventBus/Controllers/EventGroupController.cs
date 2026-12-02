@@ -1,5 +1,4 @@
 ﻿using DotNetCore.EventBus.Infrastructure.Dto;
-using DotNetCore.EventBus.Infrastructure.Kafka;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Paged;
@@ -20,22 +19,22 @@ namespace Samples.DotNetCore.EventBus.Controllers
     {
         private readonly ILogger<EventGroupController> _logger;
         private readonly IOptions<EventbusOptions> _kafkaOptions;
-        private readonly KafkaConsumerClient _kafkaConsumerClient;
-        private readonly KafkaProduceClient _kafkaProduceClient;
+        // private readonly KafkaConsumerClient _kafkaConsumerClient;
+        // private readonly KafkaProduceClient _kafkaProduceClient;
         private readonly ISqlSugarClient _db;
         private readonly IRedisService _redisService;
 
         public EventGroupController(ILogger<EventGroupController> logger,
             IOptions<EventbusOptions> kafkaOptions,
-            KafkaConsumerClient kafkaConsumerClient,
-            KafkaProduceClient kafkaProduceClient,
+            // KafkaConsumerClient kafkaConsumerClient,
+            // KafkaProduceClient kafkaProduceClient,
             ISqlSugarClient db,
             IRedisService redisService)
         {
             _logger = logger;
             _kafkaOptions = kafkaOptions;
-            _kafkaConsumerClient = kafkaConsumerClient;
-            _kafkaProduceClient = kafkaProduceClient;
+            // _kafkaConsumerClient = kafkaConsumerClient;
+            // _kafkaProduceClient = kafkaProduceClient;
             _db = db;
             _redisService = redisService;
         }
@@ -46,13 +45,13 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpGet("Index")]
-        public async Task<IActionResult> Index(EventGroupRequest request)
+        public async Task<IActionResult> Index(EventbusGroupRequest request)
         {
-            var result = new ResultMessage<PaginationViewModel<EventGroupResponse>>();
+            var result = new ResultMessage<PaginationViewModel<EventbusGroupResponse>>();
             RefAsync<int> total = new();
-            var data = await _db.Queryable<EventGroup>()
+            var data = await _db.Queryable<EventbusGroup>()
                  .WhereIF(!string.IsNullOrEmpty(request.GroupName), x => x.GroupName == request.GroupName)
-                .Select(x => new EventGroupResponse()
+                .Select(x => new EventbusGroupResponse()
                 {
                     Id = x.Id,
                     GroupCode = x.GroupCode,
@@ -64,8 +63,8 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 })
                 .OrderByDescending(x => x.CreatedTime)
                 .ToPageListAsync(request.PageIndex, request.PageSize, total);
-            var page = new PaginationViewModel<EventGroupResponse>(request.PageIndex, request.PageSize, data, total);
-            return View(new EventGroupViewModel() { Page = page });
+            var page = new PaginationViewModel<EventbusGroupResponse>(request.PageIndex, request.PageSize, data, total);
+            return View(new EventbusGroupViewModel() { Page = page });
         }
 
         /// <summary>
@@ -86,9 +85,9 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpPost("Create")]
-        public async Task<IActionResult> Create([FromForm] EventGroupCreateRequest request)
+        public async Task<IActionResult> Create([FromForm] EventbusGroupCreateRequest request)
         {
-            var model = new EventGroup
+            var model = new EventbusGroup
             {
                 Id = Guid.NewGuid().ToString("N"),
                 GroupCode = request.GroupCode,
@@ -99,7 +98,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 CreatedName = "1",
                 CreatedTime = DateTime.Now
             };
-            var result = await _db.Insertable<EventGroup>(model).ExecuteCommandAsync();
+            var result = await _db.Insertable<EventbusGroup>(model).ExecuteCommandAsync();
             if (result <= 0)
             {
                 ViewData["Error"] = "创建失败";
@@ -121,7 +120,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<EventGroup>()
+            var model = await _db.Queryable<EventbusGroup>()
                 .Where(x => x.Id == id)
                 .FirstAsync();
             if (model == null)
@@ -137,13 +136,13 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpPost("Edit")]
-        public async Task<IActionResult> Edit([FromForm] EventGroupEditRequest request)
+        public async Task<IActionResult> Edit([FromForm] EventbusGroupEditRequest request)
         {
             if (string.IsNullOrEmpty(request.Id))
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<EventGroup>()
+            var model = await _db.Queryable<EventbusGroup>()
                 .Where(x => x.Id == request.Id)
                 .FirstAsync();
             if (model == null)
@@ -160,7 +159,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 ViewData["Error"] = "分组名称不能为空";
                 return View(model);
             }
-            var isExists = await _db.Queryable<EventGroup>()
+            var isExists = await _db.Queryable<EventbusGroup>()
                 .Where(x => x.GroupCode == request.GroupCode && x.Id != request.Id)
                 .AnyAsync();
             if (isExists)
@@ -193,7 +192,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<EventGroup>()
+            var model = await _db.Queryable<EventbusGroup>()
                 .Where(x => x.Id == id)
                 .FirstAsync();
             if (model == null)
@@ -211,7 +210,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpPost("Delete")]
         public async Task<IActionResult> Delete(string id)
         {
-            var result = await _db.Deleteable<EventGroup>(id).ExecuteCommandAsync();
+            var result = await _db.Deleteable<EventbusGroup>(id).ExecuteCommandAsync();
             if (result <= 0)
             {
                 ViewData["Error"] = "删除失败";

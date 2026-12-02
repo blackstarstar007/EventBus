@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace DotNetCore.EventBus.Infrastructure.Dto;
-public class GetRegisterEventListRequest : BasePaging
+public class GetEventbusRegisterListRequest : BasePaging
 {
     /// <summary>
     /// 事件编码
@@ -26,7 +26,7 @@ public class GetRegisterEventListRequest : BasePaging
 ///<summary>
 /// 注册事件列表
 ///</summary>
-public class QueryRegisterEventListResponse
+public class QueryEventbusRegisterListResponse
 {
     /// <summary>
     /// Desc:主键编号

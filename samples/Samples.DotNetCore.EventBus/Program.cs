@@ -4,14 +4,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
-builder.Services.AddEventBus(builder.Configuration, x =>
-{
-    // 
-});
 
 // 初始化数据库
 var init = builder.Services.BuildServiceProvider().GetRequiredService<MysqlInitialization>();
 await init.InitializeAsync(); //.ConfigureAwait(false).GetAwaiter();
+
+builder.Services.AddEventBus(builder.Configuration);
 
 var app = builder.Build();
 

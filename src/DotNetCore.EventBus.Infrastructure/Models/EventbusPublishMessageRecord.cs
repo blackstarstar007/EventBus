@@ -3,11 +3,12 @@
 namespace DotNetCore.EventBus.Infrastructure.Models
 {
     ///<summary>
-    /// 事件消息订阅者执行记录表
+    /// 事件发布消息记录
     ///</summary>
-    [SugarTable("event_subscribe_message_record")]
-    [SugarIndex("idx_event_id", new[] { nameof(EventId), nameof(EventName), nameof(CreatedTime) }, new[] { OrderByType.Asc, OrderByType.Asc, OrderByType.Asc }, false)]
-    public class EventSubscribeMessageRecord
+    [SugarTable("eventbus_publish_message_record")]
+    [SugarIndex("idx_event_id", nameof(EventId), OrderByType.Asc, true)]
+    [SugarIndex("idx_event_name", new[] { nameof(EventName), nameof(CreatedTime) }, new[] { OrderByType.Asc, OrderByType.Asc }, false)]
+    public class EventbusPublishMessageRecord
     {
         /// <summary>
         /// 主键编号
@@ -16,7 +17,13 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         public string Id { get; set; }
 
         /// <summary>
-        /// 事件消息id
+        /// 发布事件消息应用id
+        /// </summary>
+        [SugarColumn(ColumnName = "client_id", IsNullable = true, Length = 50)]
+        public string ClientId { get; set; }
+
+        /// <summary>
+        /// 事件id
         /// </summary>
         [SugarColumn(ColumnName = "event_id", IsNullable = true, Length = 50)]
         public string EventId { get; set; }
@@ -34,16 +41,10 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         public string EventName { get; set; }
 
         /// <summary>
-        /// 事件订阅者id
+        /// 事件消息业务json数据
         /// </summary>
-        [SugarColumn(ColumnName = "subscribe_id", IsNullable = true, Length = 50)]
-        public string SubscribeId { get; set; }
-
-        /// <summary>
-        /// 订阅者应用id
-        /// </summary>
-        [SugarColumn(ColumnName = "subscribe_client_id", IsNullable = true, Length = 50)]
-        public string SubscribeClientId { get; set; }
+        [SugarColumn(ColumnName = "event_data", IsNullable = true, ColumnDataType = "text")]
+        public string EventData { get; set; }
 
         /// <summary>
         /// 消息状态
@@ -52,28 +53,10 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         public int? Status { get; set; }
 
         /// <summary>
-        /// 请求url
+        /// 重试次数，默认3次
         /// </summary>
-        [SugarColumn(ColumnName = "request_url", IsNullable = true, Length = 500)]
-        public string RequestUrl { get; set; }
-
-        /// <summary>
-        /// 请求内容
-        /// </summary>
-        [SugarColumn(ColumnName = "request_content", IsNullable = true, ColumnDataType = "text")]
-        public string RequestContent { get; set; }
-
-        /// <summary>
-        /// 响应状态
-        /// </summary>
-        [SugarColumn(ColumnName = "response_status", IsNullable = true)]
-        public int? ResponseStatus { get; set; }
-
-        /// <summary>
-        /// 响应内容
-        /// </summary>
-        [SugarColumn(ColumnName = "response_content", IsNullable = true, Length = 500)]
-        public string ResponseContent { get; set; }
+        [SugarColumn(ColumnName = "try_count", IsNullable = true)]
+        public int? TryCount { get; set; } = 0;
 
         /// <summary>
         /// 备注
@@ -98,5 +81,18 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         /// </summary>
         [SugarColumn(ColumnName = "created_time", IsNullable = true)]
         public DateTime? CreatedTime { get; set; }
+
+        /// <summary>
+        /// 执行完成时间
+        /// </summary>
+        [SugarColumn(ColumnName = "processed_time", IsNullable = true)]
+        public DateTime? ProcessedTime { get; set; }
+
+        /// <summary>
+        /// 下次执行时间
+        /// </summary>
+        [SugarColumn(ColumnName = "next_retry_ime", IsNullable = true)]
+        public DateTime? NextRetryTime { get; set; }
+
     }
 }

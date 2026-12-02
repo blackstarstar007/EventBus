@@ -1,6 +1,5 @@
 ﻿using DotNetCore.EventBus.Infrastructure.Dto;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
-using DotNetCore.EventBus.Infrastructure.Kafka;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Models.Enums;
 using DotNetCore.EventBus.Infrastructure.Options;
@@ -20,22 +19,22 @@ namespace Samples.DotNetCore.EventBus.Controllers
     {
         private readonly ILogger<EventMessageController> _logger;
         private readonly IOptions<EventbusOptions> _kafkaOptions;
-        private readonly KafkaConsumerClient _kafkaConsumerClient;
-        private readonly KafkaProduceClient _kafkaProduceClient;
+        // private readonly KafkaConsumerClient _kafkaConsumerClient;
+        // private readonly KafkaProduceClient _kafkaProduceClient;
         private readonly ISqlSugarClient _db;
         private readonly IRedisService _redisService;
 
         public EventMessageController(ILogger<EventMessageController> logger,
             IOptions<EventbusOptions> kafkaOptions,
-            KafkaConsumerClient kafkaConsumerClient,
-            KafkaProduceClient kafkaProduceClient,
+            // KafkaConsumerClient kafkaConsumerClient,
+            // KafkaProduceClient kafkaProduceClient,
             ISqlSugarClient db,
             IRedisService redisService)
         {
             _logger = logger;
             _kafkaOptions = kafkaOptions;
-            _kafkaConsumerClient = kafkaConsumerClient;
-            _kafkaProduceClient = kafkaProduceClient;
+            // _kafkaConsumerClient = kafkaConsumerClient;
+            // _kafkaProduceClient = kafkaProduceClient;
             _db = db;
             _redisService = redisService;
         }
@@ -44,15 +43,15 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// 发布消息列表
         /// </summary>
         [HttpGet("Index")]
-        public async Task<IActionResult> Index(GetEventPublishMessageRecordRequest request)
+        public async Task<IActionResult> Index(GetEventbusPublishMessageRecordRequest request)
         {
             RefAsync<int> total = new();
-            var data = await _db.Queryable<EventPublishMessageRecord>()
+            var data = await _db.Queryable<EventbusPublishMessageRecord>()
                 .WhereIF(!string.IsNullOrEmpty(request.ClientId), x => x.ClientId == request.ClientId)
                 .WhereIF(!string.IsNullOrEmpty(request.EventId), x => x.EventId == request.EventId)
                 .WhereIF(!string.IsNullOrEmpty(request.EventName), x => x.EventName == request.EventName)
                 .WhereIF(request.Status.HasValue, x => x.Status == request.Status)
-                .Select(x => new EventPublishMessageRecordResponse()
+                .Select(x => new EventbusPublishMessageRecordResponse()
                 {
                     Id = x.Id,
                     ClientId = x.ClientId,
@@ -66,13 +65,13 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     CreatedBy = x.CreatedBy,
                     CreatedName = x.CreatedName,
                     CreatedTime = x.CreatedTime,
-                    SubscribeRecordCount = SqlFunc.Subqueryable<EventSubscribeMessageRecord>()
+                    SubscribeRecordCount = SqlFunc.Subqueryable<EventbusSubscribeMessageRecord>()
                         .Where(s => s.EventId == x.EventId)
                         .Count(),
                 })
                 .OrderByDescending(x => x.CreatedTime)
                 .ToPageListAsync(request.PageIndex, request.PageSize, total);
-            var page = new PaginationViewModel<EventPublishMessageRecordResponse>(request.PageIndex, request.PageSize, data, total);
+            var page = new PaginationViewModel<EventbusPublishMessageRecordResponse>(request.PageIndex, request.PageSize, data, total);
             return View(new EventMessageListViewModel() { Page = page });
         }
 
@@ -101,7 +100,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return await CreateErrorAsync("请选择事件", request);
             }
-            var register = await _db.Queryable<RegisterEventList>()
+            var register = await _db.Queryable<EventbusRegisterList>()
                 .Where(x => x.EventName == request.EventName)
                 .FirstAsync();
             if (register == null)
@@ -113,7 +112,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 return await CreateErrorAsync("事件数据不能为空", request);
             }
 
-            var model = new EventPublishMessageRecord()
+            var model = new EventbusPublishMessageRecord()
             {
                 Id = IdGenerateExtension.NewSequentialGuid(),
                 ClientId = request.ClientId,
@@ -136,26 +135,26 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 return await CreateErrorAsync("创建失败", request);
             }
 
-            var topicName = $"{_kafkaOptions.Value.TopicPrefix}_{register.EventName}";
-            var message = new EventBusPublishRequest()
-            {
-                ClientId = model.ClientId,
-                EventId = model.EventId,
-                EventName = model.EventName,
-                EventData = model.EventData,
-            };
-            var produced = await _kafkaProduceClient.Produce(topicName, message);
-            if (!produced)
-            {
-                _logger.LogError("【事件消息】，新增消息推送失败，消息id：{EventId}", model.EventId);
-                await _db.Updateable<EventPublishMessageRecord>()
-                    .SetColumns(x => x.Status == (int)EventStatusEnums.Failed)
-                    .SetColumns(x => x.Remark == "消息推送失败，可在列表中重试")
-                    .Where(x => x.Id == model.Id)
-                    .ExecuteCommandAsync();
-                TempData["Error"] = "消息记录已创建，但推送失败，可在列表中重试";
-                return Redirect("Index");
-            }
+            // var topicName = $"{_kafkaOptions.Value.TopicPrefix}_{register.EventName}";
+            // var message = new EventBusPublishRequest()
+            // {
+            //     ClientId = model.ClientId,
+            //     EventId = model.EventId,
+            //     EventName = model.EventName,
+            //     EventData = model.EventData,
+            // };
+            // var produced = await _kafkaProduceClient.Produce(topicName, message);
+            // if (!produced)
+            // {
+            //     _logger.LogError("【事件消息】，新增消息推送失败，消息id：{EventId}", model.EventId);
+            //     await _db.Updateable<EventbusPublishMessageRecord>()
+            //         .SetColumns(x => x.Status == (int)EventStatusEnums.Failed)
+            //         .SetColumns(x => x.Remark == "消息推送失败，可在列表中重试")
+            //         .Where(x => x.Id == model.Id)
+            //         .ExecuteCommandAsync();
+            //     TempData["Error"] = "消息记录已创建，但推送失败，可在列表中重试";
+            //     return Redirect("Index");
+            // }
             TempData["Success"] = "消息已发布";
             return Redirect("Index");
         }
@@ -170,17 +169,17 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var record = await _db.Queryable<EventPublishMessageRecord>()
+            var record = await _db.Queryable<EventbusPublishMessageRecord>()
                 .Where(x => x.Id == id)
                 .FirstAsync();
             if (record == null)
             {
                 return Redirect("Index");
             }
-            await _db.Deleteable<EventSubscribeMessageRecord>()
+            await _db.Deleteable<EventbusSubscribeMessageRecord>()
                 .Where(x => x.EventId == record.EventId)
                 .ExecuteCommandAsync();
-            await _db.Deleteable<EventPublishMessageRecord>()
+            await _db.Deleteable<EventbusPublishMessageRecord>()
                 .Where(x => x.Id == id)
                 .ExecuteCommandAsync();
             TempData["Success"] = "消息已删除";
@@ -197,7 +196,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var publish = await _db.Queryable<EventPublishMessageRecord>()
+            var publish = await _db.Queryable<EventbusPublishMessageRecord>()
                 .Where(x => x.Id == id)
                 .FirstAsync();
             if (publish == null)
@@ -206,9 +205,9 @@ namespace Samples.DotNetCore.EventBus.Controllers
             }
 
             RefAsync<int> total = new();
-            var records = await _db.Queryable<EventSubscribeMessageRecord>()
+            var records = await _db.Queryable<EventbusSubscribeMessageRecord>()
                 .Where(x => x.EventId == publish.EventId)
-                .Select(x => new EventSubscribeMessageRecordResponse()
+                .Select(x => new EventbusSubscribeMessageRecordResponse()
                 {
                     Id = x.Id,
                     EventId = x.EventId,
@@ -228,7 +227,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 })
                 .OrderByDescending(x => x.CreatedTime)
                 .ToPageListAsync(pageIndex, 10, total);
-            var page = new PaginationViewModel<EventSubscribeMessageRecordResponse>(pageIndex, 10, records, total);
+            var page = new PaginationViewModel<EventbusSubscribeMessageRecordResponse>(pageIndex, 10, records, total);
             return View(new EventMessageDetailViewModel() { Publish = publish, Records = page });
         }
 
@@ -236,15 +235,15 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// 订阅应用执行记录列表
         /// </summary>
         [HttpGet("SubscribeRecords")]
-        public async Task<IActionResult> SubscribeRecords(GetEventSubscribeMessageRecordRequest request)
+        public async Task<IActionResult> SubscribeRecords(GetEventbusSubscribeMessageRecordRequest request)
         {
             RefAsync<int> total = new();
-            var data = await _db.Queryable<EventSubscribeMessageRecord>()
+            var data = await _db.Queryable<EventbusSubscribeMessageRecord>()
                 .WhereIF(!string.IsNullOrEmpty(request.SubscribeClientId), x => x.SubscribeClientId == request.SubscribeClientId)
                 .WhereIF(!string.IsNullOrEmpty(request.EventId), x => x.EventId == request.EventId)
                 .WhereIF(!string.IsNullOrEmpty(request.EventName), x => x.EventName == request.EventName)
                 .WhereIF(request.Status.HasValue, x => x.Status == request.Status)
-                .Select(x => new EventSubscribeMessageRecordResponse()
+                .Select(x => new EventbusSubscribeMessageRecordResponse()
                 {
                     Id = x.Id,
                     EventId = x.EventId,
@@ -264,7 +263,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 })
                 .OrderByDescending(x => x.CreatedTime)
                 .ToPageListAsync(request.PageIndex, request.PageSize, total);
-            var page = new PaginationViewModel<EventSubscribeMessageRecordResponse>(request.PageIndex, request.PageSize, data, total);
+            var page = new PaginationViewModel<EventbusSubscribeMessageRecordResponse>(request.PageIndex, request.PageSize, data, total);
             return View(page);
         }
 
@@ -278,7 +277,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var record = await _db.Queryable<EventPublishMessageRecord>()
+            var record = await _db.Queryable<EventbusPublishMessageRecord>()
                 .Where(x => x.Id == id)
                 .FirstAsync();
             if (record == null)
@@ -286,23 +285,23 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 return Redirect("Index");
             }
 
-            var topicName = $"{_kafkaOptions.Value.TopicPrefix}_{record.EventName}";
-            var message = new EventBusPublishRequest()
-            {
-                ClientId = record.ClientId,
-                EventId = record.EventId,
-                EventName = record.EventName,
-                EventData = record.EventData,
-            };
-            var produced = await _kafkaProduceClient.Produce(topicName, message);
-            if (!produced)
-            {
-                _logger.LogError("【事件消息】，重试失败，消息id：{EventId}", record.EventId);
-                TempData["Error"] = "重试失败，消息推送失败，请稍后再试";
-                return Redirect("Index");
-            }
+            // var topicName = $"{_kafkaOptions.Value.TopicPrefix}_{record.EventName}";
+            // var message = new EventBusPublishRequest()
+            // {
+            //     ClientId = record.ClientId,
+            //     EventId = record.EventId,
+            //     EventName = record.EventName,
+            //     EventData = record.EventData,
+            // };
+            // var produced = await _kafkaProduceClient.Produce(topicName, message);
+            // if (!produced)
+            // {
+            //     _logger.LogError("【事件消息】，重试失败，消息id：{EventId}", record.EventId);
+            //     TempData["Error"] = "重试失败，消息推送失败，请稍后再试";
+            //     return Redirect("Index");
+            // }
 
-            await _db.Updateable<EventPublishMessageRecord>()
+            await _db.Updateable<EventbusPublishMessageRecord>()
                 .SetColumns(x => x.Status == (int)EventStatusEnums.Unprocessed)
                 .SetColumns(x => x.TryCount == (record.TryCount ?? 0) + 1)
                 .Where(x => x.Id == record.Id)
@@ -321,7 +320,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
 
         private async Task LoadRegisterEventsAsync(string selectedEventName = "")
         {
-            ViewBag.RegisterEvents = await _db.Queryable<RegisterEventList>()
+            ViewBag.RegisterEvents = await _db.Queryable<EventbusRegisterList>()
                 .OrderBy(x => x.GroupCode)
                 .OrderBy(x => x.EventName)
                 .ToListAsync();

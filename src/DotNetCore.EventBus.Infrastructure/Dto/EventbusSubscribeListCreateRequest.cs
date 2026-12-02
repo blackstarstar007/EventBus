@@ -1,12 +1,7 @@
 namespace DotNetCore.EventBus.Infrastructure.Dto
 {
-    public class SubscribeEventListEditRequest
+    public class EventbusSubscribeListCreateRequest
     {
-        /// <summary>
-        /// 主键编号
-        /// </summary>
-        public string Id { get; set; }
-
         /// <summary>
         /// 事件分组编码
         /// </summary>

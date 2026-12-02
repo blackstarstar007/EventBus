@@ -1,7 +1,7 @@
 @{
     ViewData["Title"] = "新增订阅事件";
     var hasForm = Context.Request.HasFormContentType;
-    var groups = (List<DotNetCore.EventBus.Infrastructure.Models.EventGroup>)ViewBag.Groups;
+    var groups = (List<DotNetCore.EventBus.Infrastructure.Models.EventbusGroup>)ViewBag.Groups;
     var applications = (List<DotNetCore.EventBus.Infrastructure.Models.Applications>)ViewBag.Applications;
     var selectedGroupCode = hasForm ? Context.Request.Form["GroupCode"].ToString() : "";
     var eventCode = hasForm ? Context.Request.Form["EventCode"].ToString() : "";

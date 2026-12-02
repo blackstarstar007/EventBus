@@ -13,7 +13,7 @@ public interface IProcessor
     /// <param name="topic"></param>
     /// <param name="value"></param>
     /// <returns></returns>
-    Task<bool> ProcessAsync(string topic, string value);
+    Task<bool> ProcessAsync(string group, string topic, string value);
 }
 
 /// <summary>

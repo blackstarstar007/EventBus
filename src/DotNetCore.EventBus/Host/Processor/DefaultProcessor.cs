@@ -6,7 +6,6 @@ using DotNetCore.EventBus.Infrastructure.Models.Enums;
 using Microsoft.Extensions.Options;
 using Flurl.Http;
 using Microsoft.Extensions.Logging;
-using MySql.Data.MySqlClient;
 using System.Data;
 using Dapper;
 using DotNetCore.EventBus.Infrastructure.Redis;
@@ -14,6 +13,7 @@ using DotNetCore.EventBus.Infrastructure.Constant;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Dto;
 using DotNetCore.EventBus.Infrastructure.Models;
+using SqlSugar;
 
 namespace DotNetCore.EventBus.Host.Processor;
 
@@ -23,27 +23,27 @@ namespace DotNetCore.EventBus.Host.Processor;
 public class DefaultProcessor : IProcessor
 {
     private readonly ILogger<DefaultProcessor> _logger;
-    private readonly IOptions<EventbusOptions> _kafkaOptions;
-    private readonly IOptions<MySqlOptions> _mySqlOptions;
+    private readonly EventbusOptions _eventbusOptions;
     private readonly FlurlHttpClient _flurlHttpClient;
+    private readonly ISqlSugarClient _db;
     private readonly IRedisService _redisService;
 
     /// <summary>
     /// 构造函数
     /// </summary>
     /// <param name="logger"></param>
-    /// <param name="kafkaOptions"></param>
+    /// <param name="eventbusOptions"></param>
     /// <param name="baseItemQuery"></param>
     /// <param name="esClientFactory"></param>
     public DefaultProcessor(ILogger<DefaultProcessor> logger,
-        IOptions<EventbusOptions> kafkaOptions,
-        IOptions<MySqlOptions> mySqlOptions,
-        FlurlHttpClient flurlHttpClient, 
+        ISqlSugarClient db,
+        IOptions<EventbusOptions> eventbusOptions,
+        FlurlHttpClient flurlHttpClient,
         IRedisService redisService)
     {
         _logger = logger;
-        _kafkaOptions = kafkaOptions;
-        _mySqlOptions = mySqlOptions;
+        _db = db;
+        _eventbusOptions = eventbusOptions.Value;
         _flurlHttpClient = flurlHttpClient;
         _redisService = redisService;
     }
@@ -54,7 +54,7 @@ public class DefaultProcessor : IProcessor
     /// <param name="topic"></param>
     /// <param name="value"></param>
     /// <returns></returns>
-    public async Task<bool> ProcessAsync(string topic, string value)
+    public async Task<bool> ProcessAsync(string group, string topic, string value)
     {
         var eventId = string.Empty;
         try
@@ -70,7 +70,7 @@ public class DefaultProcessor : IProcessor
             // 1. 得到应用api调用token
             // 2. 根据token调用api执行回调
             eventId = obj.EventId;
-            var eventName = topic.Replace($"{_kafkaOptions.Value.TopicPrefix}_", "");
+            var eventName = topic.Replace($"{_eventbusOptions.Prefix}_", "");
 
             // 获取订阅者列表
             var subscribeEventList = await this.GetSubscribeEventList(eventName);
@@ -91,7 +91,7 @@ public class DefaultProcessor : IProcessor
                 var tokeUrl = subscribeEvent.TokenUrl;
                 var apiUrl = subscribeEvent.ApiUrl;
                 var isValidToken = subscribeEvent.IsValidToken ?? false;
-                var model = new EventSubscribeMessageRecord()
+                var model = new EventbusSubscribeMessageRecord()
                 {
                     Id = IdGenerateExtension.NewSequentialGuid(),
                     SubscribeId = subscribeEvent.Id,
@@ -168,59 +168,51 @@ public class DefaultProcessor : IProcessor
     /// </summary>
     /// <param name="subscribe"></param>
     /// <returns></returns>
-    public async Task<string> GetToken(SubscribeEventList subscribe)
+    public async Task<string> GetToken(EventbusSubscribeList subscribe)
     {
         var token = string.Empty;
         if (subscribe.IsValidToken == true)
         {
-            TimeSpan? expiry = null;
-            if (subscribe.TokenCacheDuration.HasValue)
-            {
-                expiry = TimeSpan.FromSeconds((double)subscribe.TokenCacheDuration!.Value);
-            }
+            var cacheKey = string.Empty;
             if (subscribe.ClientType == (int)ClientTypeEnums.Internal)
             {
-                // 暂未开放
-                return String.Empty;
+                cacheKey = $"{CacheKeyConstant.Prefix}:EventBus:Internal_token";
             }
             else
             {
-                var clientSecret = await GetClientSecret(subscribe.ClientId);
-                token = await _flurlHttpClient.GetToken(subscribe.TokenUrl, subscribe.ClientId, clientSecret, expiry);
+                cacheKey = $"{CacheKeyConstant.Prefix}:EventBus:{subscribe.ClientId}_token";
             }
+            token = await _redisService.GetAsync<string>(cacheKey);
+            if (!string.IsNullOrEmpty(token))
+            {
+                return token;
+            }
+            TimeSpan expiry = TimeSpan.FromHours(1);
+            if (subscribe.TokenCacheDuration.HasValue)
+            {
+                expiry = TimeSpan.FromSeconds((double)subscribe.TokenCacheDuration.Value / 2);
+            }
+        
+            token = await _flurlHttpClient.GetToken(subscribe.TokenUrl, subscribe.ClientId, "", expiry);
+            await _redisService.SetAsync(cacheKey, token, expiry);
         }
         return token;
     }
-
-    /// <summary>
-    /// 根据应用id从应用表获取客户端密钥
-    /// </summary>
-    private async Task<string> GetClientSecret(string clientId)
-    {
-        if (string.IsNullOrEmpty(clientId))
-            return string.Empty;
-
-        using var conn = new MySqlConnection(_mySqlOptions.Value.ConnectionString);
-        var sql = $"select client_secret from {_kafkaOptions.Value.TopicPrefix}_applications where client_id=@clientId limit 1";
-        return await conn.QueryFirstOrDefaultAsync<string>(sql, new { clientId });
-    }
-
     /// <summary>
     /// 通过事件名称获取订阅该事件的列表
     /// </summary>
     /// <param name="eventName"></param>
     /// <returns></returns>
-    public async Task<List<SubscribeEventList>> GetSubscribeEventList(string eventName)
+    public async Task<List<EventbusSubscribeList>> GetSubscribeEventList(string eventName)
     {
-        var cacheKey = $"{CacheKeyConstant.Prefix}:EventBus:{eventName}";
-        var result = await _redisService.GetAsync<List<SubscribeEventList>>(cacheKey);
+        var cacheKey = $"{CacheKeyConstant.Prefix}:EventBus:SubscribeEventList_{eventName}";
+        var result = await _redisService.GetAsync<List<EventbusSubscribeList>>(cacheKey);
         if (result != null && result.Any())
         {
             return result;
         }
-        using var conn = new MySqlConnection(_mySqlOptions.Value.ConnectionString);
-        result = (await conn.QueryAsync<SubscribeEventList>($"select * from {_kafkaOptions.Value.TopicPrefix}_event_subscribe_list")).ToList();
-        await _redisService.SetAsync(cacheKey, result, TimeSpan.FromDays(1));
+        result = await _db.CopyNew().Queryable<EventbusSubscribeList>().Where(x => x.EventName == eventName).ToListAsync();
+        await _redisService.SetAsync<List<EventbusSubscribeList>>(cacheKey, result, TimeSpan.FromDays(1));
         return result;
     }
 
@@ -229,10 +221,9 @@ public class DefaultProcessor : IProcessor
     /// </summary>
     /// <param name="eventId"></param>
     /// <returns></returns>
-    public async Task<List<EventSubscribeMessageRecord>> GetEventSubscribeMessageRecord(string eventId)
+    public async Task<List<EventbusSubscribeMessageRecord>> GetEventSubscribeMessageRecord(string eventId)
     {
-        using var conn = new MySqlConnection(_mySqlOptions.Value.ConnectionString);
-        var result = (await conn.QueryAsync<EventSubscribeMessageRecord>($"select * from {_kafkaOptions.Value.TopicPrefix}_event_subscribe_message_record")).ToList();
+        var result = await _db.CopyNew().Queryable<EventbusSubscribeMessageRecord>().Where(x => x.EventId == eventId).ToListAsync();
         return result;
     }
 
@@ -241,13 +232,21 @@ public class DefaultProcessor : IProcessor
     /// </summary>
     /// <param name="eventId"></param>
     /// <returns></returns>
-    public async Task<bool> CreateEventSubscribeMessageRecord(EventSubscribeMessageRecord model)
+    public async Task<bool> CreateEventSubscribeMessageRecord(EventbusSubscribeMessageRecord model)
     {
-        using var conn = new MySqlConnection(_mySqlOptions.Value.ConnectionString);
-        var sql = $"insert into {_kafkaOptions.Value.TopicPrefix}_event_subscribe_message_record(id,event_id,event_name,subscribe_id,subscribe_client_id,status,request_url,request_content,response_status,response_content,remark,created_by,created_name,created_time) " +
-            "values(@Id,@EventId,@EventName,@SubscribeId,@SubscribeClientId,@Status,@RequestUrl,@RequestContent,@ResponseStatus,@ResponseContent,@Remark,@CreatedBy,@CreatedName,@CreatedTime)";
-        var result = await conn.ExecuteAsync(sql, model);
+        var result = await _db.CopyNew().Insertable<EventbusSubscribeMessageRecord>(model).ExecuteCommandAsync();
         return result > 0;
+    }
+
+    /// <summary>
+    /// 获取消息发布记录原始信息
+    /// </summary>
+    /// <param name="eventId"></param>
+    /// <returns></returns>
+    public async Task<EventbusPublishMessageRecord> GetEventPublishMessageRecord(string eventId)
+    {
+        var result = await _db.CopyNew().Queryable<EventbusPublishMessageRecord>().Where(x => x.EventId == eventId).FirstAsync();
+        return result;
     }
 
     /// <summary>
@@ -258,9 +257,11 @@ public class DefaultProcessor : IProcessor
     public async Task<bool> UpdateEventPublishMessageRecord(string eventId, bool isSuccess)
     {
         var status = isSuccess ? EventStatusEnums.Successed : EventStatusEnums.Failed;
-        using var conn = new MySqlConnection(_mySqlOptions.Value.ConnectionString);
-        var sql = $"update {_kafkaOptions.Value.TopicPrefix}_event_publish_message_record set try_count=try_count+1, status=@status where event_id=@eventId";
-        var result = await conn.ExecuteAsync(sql, new { status = (int)status, eventId = eventId });
+        var result = await _db.CopyNew().Updateable<EventbusPublishMessageRecord>()
+            .SetColumns(x => x.TryCount == x.TryCount + 1)
+            .SetColumns(x => x.Status == (int)status)
+            .Where(x => x.EventId == eventId)
+            .ExecuteCommandAsync();
         return result > 0;
     }
 
@@ -271,9 +272,10 @@ public class DefaultProcessor : IProcessor
     /// <returns></returns>
     public async Task<bool> UpdateEventPublishMessageRecordTryCount(string eventId)
     {
-        using var conn = new MySqlConnection(_mySqlOptions.Value.ConnectionString);
-        var sql = $"update {_kafkaOptions.Value.TopicPrefix}_event_publish_message_record set try_count=try_count+1 where event_id=@eventId";
-        var result = await conn.ExecuteAsync(sql, new { eventId = eventId });
+        var result = await _db.CopyNew().Updateable<EventbusPublishMessageRecord>()
+            .SetColumns(x => x.TryCount == x.TryCount + 1)
+            .Where(x => x.EventId == eventId)
+            .ExecuteCommandAsync();
         return result > 0;
     }
 }

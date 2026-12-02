@@ -5,8 +5,8 @@ namespace DotNetCore.EventBus.Infrastructure.ViewModel
 {
     public class EventMessageDetailViewModel
     {
-        public EventPublishMessageRecord Publish { get; set; }
+        public EventbusPublishMessageRecord Publish { get; set; }
 
-        public PaginationViewModel<EventSubscribeMessageRecordResponse> Records { get; set; }
+        public PaginationViewModel<EventbusSubscribeMessageRecordResponse> Records { get; set; }
     }
 }

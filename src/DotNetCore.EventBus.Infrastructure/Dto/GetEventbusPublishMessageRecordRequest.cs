@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace DotNetCore.EventBus.Infrastructure.Dto;
-public class GetEventPublishMessageRecordRequest : BasePaging
+public class GetEventbusPublishMessageRecordRequest : BasePaging
 {
     /// <summary>
     /// 应用id

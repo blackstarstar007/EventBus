@@ -36,11 +36,11 @@ namespace Samples.DotNetCore.EventBus.Controllers
         public async Task<IActionResult> Index(GetSubscribeListRequest request)
         {
             RefAsync<int> total = new();
-            var data = await _db.Queryable<SubscribeEventList>()
+            var data = await _db.Queryable<EventbusSubscribeList>()
                 .WhereIF(!string.IsNullOrEmpty(request.EventCode), x => x.EventCode == request.EventCode)
                 .WhereIF(!string.IsNullOrEmpty(request.EventName), x => x.EventName == request.EventName)
                 .WhereIF(!string.IsNullOrEmpty(request.ClientId), x => x.ClientId == request.ClientId)
-                .Select(x => new QuerySubscribeEventListResponse()
+                .Select(x => new QueryEventbusSubscribeListResponse()
                 {
                     Id = x.Id,
                     EventCode = x.EventCode,
@@ -61,8 +61,8 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 })
                 .OrderByDescending(x => x.CreatedTime)
                 .ToPageListAsync(request.PageIndex, request.PageSize, total);
-            var page = new PaginationViewModel<QuerySubscribeEventListResponse>(request.PageIndex, request.PageSize, data, total);
-            return View(new SubscribeEventListViewModel() { Page = page });
+            var page = new PaginationViewModel<QueryEventbusSubscribeListResponse>(request.PageIndex, request.PageSize, data, total);
+            return View(new EventbusSubscribeListViewModel() { Page = page });
         }
 
         /// <summary>
@@ -84,12 +84,12 @@ namespace Samples.DotNetCore.EventBus.Controllers
         {
             if (string.IsNullOrEmpty(groupCode))
             {
-                return Json(new List<QueryRegisterEventListResponse>());
+                return Json(new List<QueryEventbusRegisterListResponse>());
             }
-            var list = await _db.Queryable<RegisterEventList>()
+            var list = await _db.Queryable<EventbusRegisterList>()
                 .Where(x => x.GroupCode == groupCode)
                 .OrderBy(x => x.EventName)
-                .Select(x => new QueryRegisterEventListResponse()
+                .Select(x => new QueryEventbusRegisterListResponse()
                 {
                     Id = x.Id,
                     EventCode = x.EventCode,
@@ -106,7 +106,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// 订阅事件-新增
         /// </summary>
         [HttpPost("Create")]
-        public async Task<IActionResult> Create([FromForm] SubscribeEventListCreateRequest request)
+        public async Task<IActionResult> Create([FromForm] EventbusSubscribeListCreateRequest request)
         {
             await LoadGroupsAsync(request.GroupCode);
             await LoadApplicationsAsync(request.ClientId);
@@ -121,7 +121,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 ViewData["Error"] = "请选择要订阅的事件";
                 return View();
             }
-            var register = await _db.Queryable<RegisterEventList>()
+            var register = await _db.Queryable<EventbusRegisterList>()
                 .Where(x => x.GroupCode == request.GroupCode && x.EventCode == request.EventCode && x.EventName == request.EventName)
                 .FirstAsync();
             if (register == null)
@@ -152,7 +152,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 ViewData["Error"] = "获取token地址不能为空";
                 return View();
             }
-            var isExists = await _db.Queryable<SubscribeEventList>()
+            var isExists = await _db.Queryable<EventbusSubscribeList>()
                 .Where(x => x.ClientId == request.ClientId && x.EventName == request.EventName)
                 .AnyAsync();
             if (isExists)
@@ -161,7 +161,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 return View();
             }
 
-            var model = new SubscribeEventList
+            var model = new EventbusSubscribeList
             {
                 Id = IdGenerateExtension.NewSequentialGuid(),
                 EventCode = register.EventCode,
@@ -179,7 +179,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 CreatedName = "1",
                 CreatedTime = DateTime.Now,
             };
-            var result = await _db.Insertable<SubscribeEventList>(model).ExecuteCommandAsync();
+            var result = await _db.Insertable<EventbusSubscribeList>(model).ExecuteCommandAsync();
             if (result <= 0)
             {
                 ViewData["Error"] = "订阅失败";
@@ -199,14 +199,14 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<SubscribeEventList>()
+            var model = await _db.Queryable<EventbusSubscribeList>()
                 .Where(x => x.Id == id)
                 .FirstAsync();
             if (model == null)
             {
                 return Redirect("Index");
             }
-            var register = await _db.Queryable<RegisterEventList>()
+            var register = await _db.Queryable<EventbusRegisterList>()
                 .Where(x => x.EventCode == model.EventCode && x.EventName == model.EventName)
                 .FirstAsync();
             await LoadGroupsAsync(register?.GroupCode);
@@ -220,13 +220,13 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// 订阅事件-编辑
         /// </summary>
         [HttpPost("Edit")]
-        public async Task<IActionResult> Edit([FromForm] SubscribeEventListEditRequest request)
+        public async Task<IActionResult> Edit([FromForm] EventbusSubscribeListEditRequest request)
         {
             if (string.IsNullOrEmpty(request.Id))
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<SubscribeEventList>()
+            var model = await _db.Queryable<EventbusSubscribeList>()
                 .Where(x => x.Id == request.Id)
                 .FirstAsync();
             if (model == null)
@@ -242,7 +242,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return await EditErrorAsync("请选择要订阅的事件", model, request);
             }
-            var register = await _db.Queryable<RegisterEventList>()
+            var register = await _db.Queryable<EventbusRegisterList>()
                 .Where(x => x.GroupCode == request.GroupCode && x.EventCode == request.EventCode && x.EventName == request.EventName)
                 .FirstAsync();
             if (register == null)
@@ -268,7 +268,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return await EditErrorAsync("获取token地址不能为空", model, request);
             }
-            var isExists = await _db.Queryable<SubscribeEventList>()
+            var isExists = await _db.Queryable<EventbusSubscribeList>()
                 .Where(x => x.ClientId == request.ClientId && x.EventName == request.EventName && x.Id != request.Id)
                 .AnyAsync();
             if (isExists)
@@ -310,7 +310,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<SubscribeEventList>()
+            var model = await _db.Queryable<EventbusSubscribeList>()
                 .Where(x => x.Id == id)
                 .FirstAsync();
             if (model == null)
@@ -330,14 +330,14 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<SubscribeEventList>()
+            var model = await _db.Queryable<EventbusSubscribeList>()
                 .Where(x => x.Id == id)
                 .FirstAsync();
             if (model == null)
             {
                 return Redirect("Index");
             }
-            var result = await _db.Deleteable<SubscribeEventList>().Where(x => x.Id == id).ExecuteCommandAsync();
+            var result = await _db.Deleteable<EventbusSubscribeList>().Where(x => x.Id == id).ExecuteCommandAsync();
             if (result <= 0)
             {
                 ViewData["Error"] = "删除失败";
@@ -347,7 +347,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             return Redirect("Index");
         }
 
-        private async Task<IActionResult> EditErrorAsync(string error, SubscribeEventList model, SubscribeEventListEditRequest request)
+        private async Task<IActionResult> EditErrorAsync(string error, EventbusSubscribeList model, EventbusSubscribeListEditRequest request)
         {
             await LoadGroupsAsync(request.GroupCode);
             await LoadApplicationsAsync(request.ClientId);
@@ -367,7 +367,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
 
         private async Task LoadGroupsAsync(string selectedGroupCode = "")
         {
-            ViewBag.Groups = await _db.Queryable<EventGroup>()
+            ViewBag.Groups = await _db.Queryable<EventbusGroup>()
                 .OrderBy(x => x.Sort)
                 .ToListAsync();
             ViewBag.SelectedGroupCode = selectedGroupCode;

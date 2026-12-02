@@ -1,6 +1,5 @@
 ﻿using DotNetCore.EventBus.Infrastructure.Dto;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
-using DotNetCore.EventBus.Infrastructure.Kafka;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Paged;
@@ -20,22 +19,22 @@ namespace Samples.DotNetCore.EventBus.Controllers
     {
         private readonly ILogger<EventRegisterController> _logger;
         private readonly IOptions<EventbusOptions> _kafkaOptions;
-        private readonly KafkaConsumerClient _kafkaConsumerClient;
-        private readonly KafkaProduceClient _kafkaProduceClient;
+        // private readonly KafkaConsumerClient _kafkaConsumerClient;
+        // private readonly KafkaProduceClient _kafkaProduceClient;
         private readonly ISqlSugarClient _db;
         private readonly IRedisService _redisService;
 
         public EventRegisterController(ILogger<EventRegisterController> logger,
             IOptions<EventbusOptions> kafkaOptions,
-            KafkaConsumerClient kafkaConsumerClient,
-            KafkaProduceClient kafkaProduceClient,
+            // KafkaConsumerClient kafkaConsumerClient,
+            // KafkaProduceClient kafkaProduceClient,
             ISqlSugarClient db,
             IRedisService redisService)
         {
             _logger = logger;
             _kafkaOptions = kafkaOptions;
-            _kafkaConsumerClient = kafkaConsumerClient;
-            _kafkaProduceClient = kafkaProduceClient;
+            // _kafkaConsumerClient = kafkaConsumerClient;
+            // _kafkaProduceClient = kafkaProduceClient;
             _db = db;
             _redisService = redisService;
         }
@@ -46,14 +45,14 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpGet("Index")]
-        public async Task<IActionResult> Index(GetRegisterEventListRequest request)
+        public async Task<IActionResult> Index(GetEventbusRegisterListRequest request)
         {
             RefAsync<int> total = new();
-            var data = await _db.Queryable<RegisterEventList>()
+            var data = await _db.Queryable<EventbusRegisterList>()
                 .WhereIF(!string.IsNullOrEmpty(request.EventCode), x => x.EventCode == request.EventCode)
                 .WhereIF(!string.IsNullOrEmpty(request.EventName), x => x.EventName == request.EventName)
                 .WhereIF(!string.IsNullOrEmpty(request.GroupCode), x => x.GroupCode == request.GroupCode)
-                .Select(x => new QueryRegisterEventListResponse()
+                .Select(x => new QueryEventbusRegisterListResponse()
                 {
                     Id = x.Id,
                     EventCode = x.EventCode,
@@ -66,11 +65,11 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 })
                 .OrderByDescending(x => x.CreatedTime)
                 .ToPageListAsync(request.PageIndex, request.PageSize, total);
-            var page = new PaginationViewModel<QueryRegisterEventListResponse>(request.PageIndex, request.PageSize, data, total);
-            ViewBag.Groups = await _db.Queryable<EventGroup>()
+            var page = new PaginationViewModel<QueryEventbusRegisterListResponse>(request.PageIndex, request.PageSize, data, total);
+            ViewBag.Groups = await _db.Queryable<EventbusGroup>()
                 .OrderBy(x => x.Sort)
                 .ToListAsync();
-            return View(new RegisterEventListViewModel() { Page = page });
+            return View(new EventbusRegisterListViewModel() { Page = page });
         }
 
         /// <summary>
@@ -80,7 +79,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpGet("Create")]
         public async Task<IActionResult> Create()
         {
-            ViewBag.Groups = await _db.Queryable<EventGroup>()
+            ViewBag.Groups = await _db.Queryable<EventbusGroup>()
                 .OrderBy(x => x.Sort)
                 .ToListAsync();
             return View();
@@ -92,7 +91,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpPost("Create")]
-        public async Task<IActionResult> Create([FromForm] RegisterEventListCreateRequest request)
+        public async Task<IActionResult> Create([FromForm] EventbusRegisterListCreateRequest request)
         {
             if (string.IsNullOrEmpty(request.EventCode))
             {
@@ -109,7 +108,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 ViewData["Error"] = "请选择事件分组";
                 return await Create();
             }
-            var group = await _db.Queryable<EventGroup>()
+            var group = await _db.Queryable<EventbusGroup>()
                 .Where(x => x.GroupCode == request.GroupCode)
                 .FirstAsync();
             if (group == null)
@@ -117,7 +116,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 ViewData["Error"] = "事件分组不存在";
                 return await Create();
             }
-            var isExists = await _db.Queryable<RegisterEventList>()
+            var isExists = await _db.Queryable<EventbusRegisterList>()
                 .Where(x => x.EventName == request.EventName)
                 .AnyAsync();
             if (isExists)
@@ -125,7 +124,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 ViewData["Error"] = "请勿重复注册名称相同的事件";
                 return await Create();
             }
-            var isCodeExists = await _db.Queryable<RegisterEventList>()
+            var isCodeExists = await _db.Queryable<EventbusRegisterList>()
                 .Where(x => x.EventCode == request.EventCode)
                 .AnyAsync();
             if (isCodeExists)
@@ -133,7 +132,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 ViewData["Error"] = "请勿重复注册编码相同的事件";
                 return await Create();
             }
-            var model = new RegisterEventList
+            var model = new EventbusRegisterList
             {
                 Id = IdGenerateExtension.NewSequentialGuid(),
                 EventCode = request.EventCode,
@@ -143,7 +142,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 GroupName = group.GroupName,
                 CreatedTime = DateTime.Now,
             };
-            var result = await _db.Insertable<RegisterEventList>(model).ExecuteCommandAsync();
+            var result = await _db.Insertable<EventbusRegisterList>(model).ExecuteCommandAsync();
             if (result <= 0)
             {
                 ViewData["Error"] = "注册事件失败";
@@ -164,14 +163,14 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<RegisterEventList>()
+            var model = await _db.Queryable<EventbusRegisterList>()
                 .Where(x => x.Id == id)
                 .FirstAsync();
             if (model == null)
             {
                 return Redirect("Index");
             }
-            ViewBag.Groups = await _db.Queryable<EventGroup>()
+            ViewBag.Groups = await _db.Queryable<EventbusGroup>()
                 .OrderBy(x => x.Sort)
                 .ToListAsync();
             return View(model);
@@ -183,20 +182,20 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpPost("Edit")]
-        public async Task<IActionResult> Edit([FromForm] RegisterEventListEditRequest request)
+        public async Task<IActionResult> Edit([FromForm] EventbusRegisterListEditRequest request)
         {
             if (string.IsNullOrEmpty(request.Id))
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<RegisterEventList>()
+            var model = await _db.Queryable<EventbusRegisterList>()
                 .Where(x => x.Id == request.Id)
                 .FirstAsync();
             if (model == null)
             {
                 return Redirect("Index");
             }
-            ViewBag.Groups = await _db.Queryable<EventGroup>()
+            ViewBag.Groups = await _db.Queryable<EventbusGroup>()
                 .OrderBy(x => x.Sort)
                 .ToListAsync();
             if (string.IsNullOrEmpty(request.EventCode))
@@ -214,7 +213,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 ViewData["Error"] = "请选择事件分组";
                 return View(model);
             }
-            var group = await _db.Queryable<EventGroup>()
+            var group = await _db.Queryable<EventbusGroup>()
                 .Where(x => x.GroupCode == request.GroupCode)
                 .FirstAsync();
             if (group == null)
@@ -222,7 +221,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 ViewData["Error"] = "事件分组不存在";
                 return View(model);
             }
-            var isExists = await _db.Queryable<RegisterEventList>()
+            var isExists = await _db.Queryable<EventbusRegisterList>()
                 .Where(x => x.EventName == request.EventName && x.Id != request.Id)
                 .AnyAsync();
             if (isExists)
@@ -230,7 +229,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 ViewData["Error"] = "请勿重复注册名称相同的事件";
                 return View(model);
             }
-            var isCodeExists = await _db.Queryable<RegisterEventList>()
+            var isCodeExists = await _db.Queryable<EventbusRegisterList>()
                 .Where(x => x.EventCode == request.EventCode && x.Id != request.Id)
                 .AnyAsync();
             if (isCodeExists)
@@ -264,7 +263,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<RegisterEventList>()
+            var model = await _db.Queryable<EventbusRegisterList>()
                 .Where(x => x.Id == id)
                 .FirstAsync();
             if (model == null)
@@ -282,7 +281,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpPost("Delete")]
         public async Task<IActionResult> Delete(string id)
         {
-            var result = await _db.Deleteable<RegisterEventList>().Where(x => x.Id == id).ExecuteCommandAsync();
+            var result = await _db.Deleteable<EventbusRegisterList>().Where(x => x.Id == id).ExecuteCommandAsync();
             if (result <= 0)
             {
                 ViewData["Error"] = "删除失败";

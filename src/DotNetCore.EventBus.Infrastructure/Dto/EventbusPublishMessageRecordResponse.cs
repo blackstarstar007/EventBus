@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace DotNetCore.EventBus.Infrastructure.Dto;
-public class EventSubscribeMessageRecordResponse
+public class EventbusPublishMessageRecordResponse
 {
     /// <summary>
     /// Desc:主键编号
@@ -15,7 +15,14 @@ public class EventSubscribeMessageRecordResponse
     public string Id { get; set; }
 
     /// <summary>
-    /// Desc: 事件消息id
+    /// Desc: 发布事件消息应用id
+    /// Default:
+    /// Nullable:False
+    /// </summary>
+    public string ClientId { get; set; }
+
+    /// <summary>
+    /// Desc: 事件id
     /// Default:
     /// Nullable:False
     /// </summary>
@@ -34,43 +41,29 @@ public class EventSubscribeMessageRecordResponse
     public string EventName { get; set; }
 
     /// <summary>
-    /// Desc: 事件订阅者主键id
+    /// Desc: 事件消息业务json数据
     /// Default:
     /// Nullable:False
-    /// </summary>
-    public string SubscribeId { get; set; }
+    /// </summary>   
+    public string EventData { get; set; }
 
     /// <summary>
-    /// 订阅者应用id
-    /// </summary>
-    public string SubscribeClientId { get; set; }
-
-    /// <summary>
-    /// Desc: 消息状态
+    /// Desc: 消息状态 0未处理，1处理成功，2处理失败
     /// Default:
     /// Nullable:False
     /// </summary>
     public int? Status { get; set; }
 
     /// <summary>
-    /// 请求地址
+    /// 重试次数
+    /// 默认3次
     /// </summary>
-    public string RequestUrl { get; set; }
+    public int? TryCount { get; set; } = 0;
 
     /// <summary>
-    /// 请求内容
+    /// 对应的订阅消息执行记录数
     /// </summary>
-    public string RequestContent { get; set; }
-
-    /// <summary>
-    /// 响应状态
-    /// </summary>
-    public int? ResponseStatus { get; set; }
-
-    /// <summary>
-    /// 响应内容
-    /// </summary>
-    public string ResponseContent { get; set; }
+    public int SubscribeRecordCount { get; set; }
 
     /// <summary>
     /// Desc: 备注
@@ -83,7 +76,7 @@ public class EventSubscribeMessageRecordResponse
     /// Desc:创建人id
     /// Default:
     /// Nullable:True
-    /// </summary>
+    /// </summary>    
     public string CreatedBy { get; set; }
 
     /// <summary>

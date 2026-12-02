@@ -6,8 +6,13 @@ using System.Threading.Tasks;
 
 namespace DotNetCore.EventBus.Infrastructure.Dto
 {
-    public class RegisterEventListCreateRequest
+    public class EventbusRegisterListEditRequest
     {
+        /// <summary>
+        /// 主键编号
+        /// </summary>
+        public string Id { get; set; }
+
         /// <summary>
         /// 事件编码
         /// </summary>

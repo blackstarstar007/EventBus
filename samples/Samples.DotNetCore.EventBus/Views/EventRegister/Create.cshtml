@@ -29,7 +29,7 @@
                             <label class="form-label">事件分组</label>
                             <select class="form-select" name="GroupCode" required>
                                 <option value="">请选择事件分组</option>
-                                @foreach (var group in (List<DotNetCore.EventBus.Infrastructure.Models.EventGroup>)ViewBag.Groups)
+                                @foreach (var group in (List<DotNetCore.EventBus.Infrastructure.Models.EventbusGroup>)ViewBag.Groups)
                                 {
                                     <option value="@group.GroupCode" selected="@(selectedGroupCode == group.GroupCode)">
                                         @group.GroupName（@group.GroupCode）

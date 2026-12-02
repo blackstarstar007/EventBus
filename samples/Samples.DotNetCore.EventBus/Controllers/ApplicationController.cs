@@ -204,7 +204,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var isUsed = await _db.Queryable<SubscribeEventList>()
+            var isUsed = await _db.Queryable<EventbusSubscribeList>()
                 .Where(x => x.ClientId == model.ClientId)
                 .AnyAsync();
             if (isUsed)

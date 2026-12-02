@@ -5,9 +5,9 @@ namespace DotNetCore.EventBus.Infrastructure.Models
     ///<summary>
     /// 事件分组
     ///</summary>
-    [SugarTable("event_group")]
+    [SugarTable("eventbus_group")]
     [SugarIndex("idx_group_code", nameof(GroupCode), OrderByType.Asc, true)]
-    public class EventGroup
+    public class EventbusGroup
     {
         /// <summary>
         /// 主键编号

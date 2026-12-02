@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,21 +6,16 @@ using System.Threading.Tasks;
 
 namespace DotNetCore.EventBus.Infrastructure.Dto
 {
-    public class EventGroupEditRequest
+    public class EventbusGroupCreateRequest
     {
         /// <summary>
-        /// 主键编号
-        /// </summary>
-        public string Id { get; set; }
-
-        /// <summary>
-        /// 分组编码
-        /// </summary>
+        /// 分组名称
+        /// </summary>           
         public string GroupCode { get; set; }
 
         /// <summary>
         /// 分组名称
-        /// </summary>
+        /// </summary>           
         public string GroupName { get; set; }
 
         /// <summary>

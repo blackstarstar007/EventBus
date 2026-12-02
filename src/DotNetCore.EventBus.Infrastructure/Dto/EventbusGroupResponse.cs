@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace DotNetCore.EventBus.Infrastructure.Dto
 {
-    public class EventGroupResponse
+    public class EventbusGroupResponse
     {
         /// <summary>
         /// 主键编号

@@ -1,4 +1,5 @@
 using DotNetCore.EventBus.Host.Processor;
+using GroupOrder.EventBus.Worker.Host;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,7 +16,7 @@ namespace DotNetCore.EventBus.Host;
         public static IServiceCollection AddMonitorService(this IServiceCollection service)
         {
             service.AddHostedService<MonitorService>();
-            service.AddHostedService<MonitorCompensateService>();
+            // service.AddHostedService<MonitorCompensateService>();
             service.AddSingleton<IProcessorFacotory, DefaultProcessorFacotory>();
             service.AddSingleton<IProcessor, DefaultProcessor>();
             return service;

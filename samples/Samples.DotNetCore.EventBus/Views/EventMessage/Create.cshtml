@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "新增消息";
     var applications = (List<DotNetCore.EventBus.Infrastructure.Models.Applications>)ViewBag.Applications;
-    var registerEvents = (List<DotNetCore.EventBus.Infrastructure.Models.RegisterEventList>)ViewBag.RegisterEvents;
+    var registerEvents = (List<DotNetCore.EventBus.Infrastructure.Models.EventbusRegisterList>)ViewBag.RegisterEvents;
     var selectedEventName = (ViewBag.SelectedEventName as string) ?? "";
     var selectedClientId = (ViewBag.SelectedClientId as string) ?? "";
 }

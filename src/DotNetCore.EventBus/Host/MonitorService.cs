@@ -1,149 +1,116 @@
 using DotNetCore.EventBus.Host.Processor;
-using Microsoft.Extensions.Options;
+using DotNetCore.EventBus.Infrastructure.Abstractions;
+using DotNetCore.EventBus.Infrastructure.Models;
+using DotNetCore.EventBus.Infrastructure.Options;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using DotNetCore.EventBus.Infrastructure.Kafka;
-using DotNetCore.EventBus.Infrastructure.Options;
+using Microsoft.Extensions.Options;
+using SqlSugar;
 
-namespace DotNetCore.EventBus.Host;
-
-/// <summary>
-/// 事件总线服务
-/// </summary>
-public class MonitorService : BackgroundService
+namespace GroupOrder.EventBus.Worker.Host
 {
-    private readonly TimeSpan _pollingDelay = TimeSpan.FromSeconds(1);
-    private readonly ILogger<MonitorService> _logger;
-    private readonly IOptions<AppSettings> _options;
-    private readonly IOptions<EventbusOptions> _kafkaOptions;
-    private readonly IProcessorFacotory _processorFacotory;
-    private readonly KafkaConsumerClient _kafkaConsumerClient;
-    private const string _serviceDesc = "【事件总线服务】";
-
     /// <summary>
-    /// 构造函数
+    /// 事件总线服务
     /// </summary>
-    /// <param name="logger"></param>
-    /// <param name="kafkaOptions"></param>
-    /// <param name="processorFacotory"></param>
-    public MonitorService(ILogger<MonitorService> logger,
-        IOptions<AppSettings> options,
-        IOptions<EventbusOptions> kafkaOptions,
-        IProcessorFacotory processorFacotory,
-        KafkaConsumerClient kafkaConsumerClient)
+    public class MonitorService : BackgroundService
     {
-        _logger = logger;
-        _options = options;
-        _kafkaOptions = kafkaOptions;
-        _processorFacotory = processorFacotory;
-        _kafkaConsumerClient = kafkaConsumerClient;
-    }
+        private readonly TimeSpan _pollingDelay = TimeSpan.FromSeconds(1);
+        private readonly ILogger<MonitorService> _logger;
+        private readonly ISqlSugarClient _db;
+        private readonly IProcessorFacotory _processorFacotory;
 
-    /// <summary>
-    /// 执行
-    /// </summary>
-    /// <param name="stoppingToken"></param>
-    /// <returns></returns>
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        _logger.LogInformation($"{_serviceDesc}，3s后开始执行");
-        await Task.Delay(1000 * 3); // 5s后开始
-        await Task.Factory.StartNew(async () =>
+        private readonly EventbusOptions _eventbusOptions;
+        private readonly IConsumerClient _consumerClient;
+        private const string _serviceDesc = "【事件总线消费者服务】";
+
+        /// <summary>
+        /// 构造函数
+        /// </summary>
+        /// <param name="logger"></param>
+        /// <param name="db"></param>
+        /// <param name="consumerClient"></param>
+        /// <param name="eventbusOptions"></param>
+        public MonitorService(ILogger<MonitorService> logger, ISqlSugarClient db, IProcessorFacotory processorFacotory, IConsumerClient consumerClient, IOptions<EventbusOptions> eventbusOptions)
         {
-            await Start(stoppingToken);
-        }, stoppingToken, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-    }
-
-    /// <summary>
-    /// 启动
-    /// </summary>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    public override async Task StartAsync(CancellationToken cancellationToken)
-    {
-        await base.StartAsync(cancellationToken);
-    }
-    /// <summary>
-    /// 停止
-    /// </summary>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    public override async Task StopAsync(CancellationToken cancellationToken)
-    {
-        await base.StopAsync(cancellationToken);
-    }
-
-    /// <summary>
-    /// 开始执行监听
-    /// </summary>
-    /// <returns></returns>
-    private async Task Start(CancellationToken stoppingToken)
-    {
-        try
-        {
-            var topics = _kafkaConsumerClient.FetchTopics();
-
-            // 订阅
-            await _kafkaConsumerClient!.Subscribe(topics);
-
-            // 监听
-            await this.Listening(_pollingDelay, stoppingToken);
+            _logger = logger;
+            _db = db;
+            _processorFacotory = processorFacotory;
+            _consumerClient = consumerClient;
+            _eventbusOptions = eventbusOptions.Value;
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, $"{_serviceDesc}，kafka监听异常");
-        }
-    }
 
-    /// <summary>
-    /// 监听消息
-    /// </summary>
-    /// <param name="timeout"></param>
-    /// <param name="cancellationToken"></param>
-    public async Task Listening(TimeSpan timeout, CancellationToken cancellationToken)
-    {
-        await _kafkaConsumerClient.Connect();
-
-        while (!cancellationToken.IsCancellationRequested)
+        /// <summary>
+        /// 启动kafka消费监听
+        /// </summary>
+        /// <param name="stoppingToken"></param>
+        /// <returns></returns>
+        protected override async Task ExecuteAsync(CancellationToken ct)
         {
-            try
+            _logger.LogInformation($"{_serviceDesc}，3s后开始执行");
+            await Task.Delay(1000 * 3); // 5s后开始
+            // 获取事件分组列表
+            var groupList = await _db.Queryable<EventbusGroup>().ToListAsync();
+            var registerEventList = await _db.Queryable<EventbusRegisterList>().ToListAsync();
+            var prefix = _eventbusOptions.Prefix;
+
+            // 多线程启动，开启多个Consumer实例，不同的Consumer实例之间，订阅不同的topic
+            var numThreads = groupList.Count;
+            var consumerTasks = new List<Task>();
+            foreach (var group in groupList)
             {
-                _logger.LogDebug("【事件总线】，开始监听消息");
-                var consumerResult = await _kafkaConsumerClient!.Consume(); // timeout
-                if (consumerResult == null)
+                // 获取分组中对应的的topic列表
+                var currTopicList = registerEventList
+                    .Where(x => x.GroupCode == group.GroupCode)
+                    .Select(x => x.EventCode)
+                    .ToList();
+                if (currTopicList != null && currTopicList.Any())
                 {
-                    // _logger.LogDebug("【事件总线】，未拉取到kafka消息");
-                    continue;
-                }
+                    var task = Task.Run(async () =>
+                    {
+                        var process = await _processorFacotory.CreateDefaultAsync();
+                        if (process == null)
+                        {
+                            _logger.LogInformation("【事件总线】，分组：{@group}，未找到消息处理代理类", group);
+                            return;
+                        }
+                        //await _consumerClient.Listening(currTopicList, group.GroupCode, currGroupId, _pollingDelay);
+                        var consumerResults = await _consumerClient.Consume(currTopicList, 1, ct);
+                        foreach (var consumerResult in consumerResults)
+                        {
+                            var topic = consumerResult.Topic;
+                            var message = consumerResult.Message; // Encoding.UTF8.GetString(consumerResult.Message.Value);
+                            var processResult = await process.ProcessAsync(group.GroupCode, topic, message);
+                            _logger.LogInformation("【事件总线】，分组：{@group}，处理结果：{@processResult}", group, processResult);
+                            await _consumerClient.Commit();
+                        }
 
-                if (consumerResult.IsPartitionEOF || consumerResult.Message.Value == null)
-                {
-                    _logger.LogDebug("【事件总线】，拉取到的kafka消息内容为空");
-                    continue;
+                    });
+                    consumerTasks.Add(task);
+                    _logger.LogInformation($"{_serviceDesc}，分组：{group.GroupCode}，启动成功");
                 }
-
-                // 处理消息
-                var process = await _processorFacotory.CreateDefaultAsync();
-                if (process == null)
-                {
-                    _logger.LogDebug("【事件总线】，未找到消息处理代理类");
-                    continue;
-                }
-                var message = consumerResult.Message.Value; // Encoding.UTF8.GetString(consumerResult.Message.Value);
-                var processResult = await process!.ProcessAsync(consumerResult.Topic, message);
-                _logger.LogDebug("【事件总线】，处理结果：{@processResult}", processResult);
-
-                await _kafkaConsumerClient.Commit();
-                // _logger.LogDebug("【事件总线】，提交偏移量，Committed offset: {@committedOffsets}", committedOffsets);
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "【事件总线】，处理异常");
-                // break;
-            }
+            await Task.WhenAll(consumerTasks);
+
+            _logger.LogInformation($"{_serviceDesc}，启动完毕。");
         }
-        _logger.LogDebug("【事件总线】，监听消息结束");
-        // ReSharper disable once FunctionNeverReturns
-    }
 
+        /// <summary>
+        /// 启动
+        /// </summary>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        public override async Task StartAsync(CancellationToken cancellationToken)
+        {
+            await base.StartAsync(cancellationToken);
+        }
+        /// <summary>
+        /// 停止
+        /// </summary>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        public override async Task StopAsync(CancellationToken cancellationToken)
+        {
+            await base.StopAsync(cancellationToken);
+        }
+    }
 }

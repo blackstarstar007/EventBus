@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace DotNetCore.EventBus.Infrastructure.Dto
 {
-    public class RegisterEventListEditRequest
+    public class EventbusGroupEditRequest
     {
         /// <summary>
         /// 主键编号
@@ -14,28 +14,23 @@ namespace DotNetCore.EventBus.Infrastructure.Dto
         public string Id { get; set; }
 
         /// <summary>
-        /// 事件编码
-        /// </summary>
-        public string EventCode { get; set; }
-
-        /// <summary>
-        /// 事件名称
-        /// </summary>
-        public string EventName { get; set; }
-
-        /// <summary>
-        /// 事件参数
-        /// </summary>
-        public string EventParams { get; set; }
-
-        /// <summary>
-        /// 事件分组编码
+        /// 分组编码
         /// </summary>
         public string GroupCode { get; set; }
 
         /// <summary>
-        /// 事件分组名称
+        /// 分组名称
         /// </summary>
         public string GroupName { get; set; }
+
+        /// <summary>
+        /// 排序
+        /// </summary>
+        public int Sort { get; set; }
+
+        /// <summary>
+        /// 备注
+        /// </summary>
+        public string Remark { get; set; }
     }
 }

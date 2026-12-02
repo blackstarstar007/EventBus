@@ -9,19 +9,14 @@ namespace DotNetCore.EventBus.Infrastructure.Options
     public class EventbusOptions
     {
         /// <summary>
-        /// kafka
+        /// Provider type: "Default", "Redis", "Kafka"
         /// </summary>
-        public string BootstrapServers { get; set; }
+        public string Provider { get; set; } = "Default";
 
         /// <summary>
-        /// Subscriber group prefix.
+        /// 前缀标识
         /// </summary>
-        public string? GroupId { get; set; }
-
-        /// <summary>
-        /// Topic prefix.
-        /// </summary>
-        public string? TopicPrefix { get; set; }
+        public string Prefix { get; set; }
 
         /// <summary>
         /// retry count

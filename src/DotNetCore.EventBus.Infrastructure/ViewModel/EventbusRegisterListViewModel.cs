@@ -8,8 +8,8 @@ using System.Threading.Tasks;
 
 namespace DotNetCore.EventBus.Infrastructure.ViewModel
 {
-    public class RegisterEventListViewModel
+    public class EventbusRegisterListViewModel
     {
-        public PaginationViewModel<QueryRegisterEventListResponse> Page { get; set; }
+        public PaginationViewModel<QueryEventbusRegisterListResponse> Page { get; set; }
     }
 }

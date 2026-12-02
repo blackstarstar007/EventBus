@@ -5,9 +5,9 @@ namespace DotNetCore.EventBus.Infrastructure.Models
     ///<summary>
     /// 订阅事件列表
     ///</summary>
-    [SugarTable("event_subscribe_list")]
+    [SugarTable("eventbus_subscribe_list")]
     [SugarIndex("idx_event_name", new[] { nameof(ClientId), nameof(EventName) }, new[] { OrderByType.Asc, OrderByType.Asc }, false)]
-    public class SubscribeEventList
+    public class EventbusSubscribeList
     {
         /// <summary>
         /// 主键编号

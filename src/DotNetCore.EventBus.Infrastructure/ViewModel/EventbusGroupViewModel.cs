@@ -8,9 +8,9 @@ using System.Threading.Tasks;
 
 namespace DotNetCore.EventBus.Infrastructure.ViewModel
 {
-    public class EventGroupViewModel
+    public class EventbusGroupViewModel
     {
-        public PaginationViewModel<EventGroupResponse> Page { get; set; }
+        public PaginationViewModel<EventbusGroupResponse> Page { get; set; }
 
     }
 }

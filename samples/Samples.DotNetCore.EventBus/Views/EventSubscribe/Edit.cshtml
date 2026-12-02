@@ -1,7 +1,7 @@
-@model DotNetCore.EventBus.Infrastructure.Models.SubscribeEventList
+@model DotNetCore.EventBus.Infrastructure.Models.EventbusSubscribeList
 @{
     ViewData["Title"] = "编辑订阅事件";
-    var groups = (List<DotNetCore.EventBus.Infrastructure.Models.EventGroup>)ViewBag.Groups;
+    var groups = (List<DotNetCore.EventBus.Infrastructure.Models.EventbusGroup>)ViewBag.Groups;
     var applications = (List<DotNetCore.EventBus.Infrastructure.Models.Applications>)ViewBag.Applications;
     var selectedClientId = (ViewBag.SelectedClientId as string) ?? Model.ClientId;
     var selectedGroupCode = (ViewBag.SelectedGroupCode as string) ?? "";

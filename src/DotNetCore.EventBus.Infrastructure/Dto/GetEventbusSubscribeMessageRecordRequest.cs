@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace DotNetCore.EventBus.Infrastructure.Dto;
-public class GetEventSubscribeMessageRecordRequest : BasePaging
+public class GetEventbusSubscribeMessageRecordRequest : BasePaging
 {
     /// <summary>
     /// 订阅应用id

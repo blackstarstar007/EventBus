@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace DotNetCore.EventBus.Infrastructure.Dto
 {
-    public class EventGroupRequest : BasePaging
+    public class EventbusGroupRequest : BasePaging
     {
         public string GroupCode { get; set; }
 
