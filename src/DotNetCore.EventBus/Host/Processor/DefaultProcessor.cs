@@ -89,6 +89,7 @@ public class DefaultProcessor : IProcessor
                     await WriteGroupLogAsync(group, "INFO", $"订阅应用 {subscribeEvent.ClientId} 已执行事件 {eventCode}（{eventId}），跳过重复执行", eventId);
                     continue;
                 }
+                var stopwatch = Stopwatch.StartNew();
                 var clientId = subscribeEvent.ClientId;
                 var tokeUrl = subscribeEvent.TokenUrl;
                 var apiUrl = subscribeEvent.ApiUrl;
@@ -110,7 +111,6 @@ public class DefaultProcessor : IProcessor
                 _logger.LogDebug("【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅者：{@clientId}，调用执行api：{@apiUrl}", eventId, eventCode, clientId, apiUrl);
                 try
                 {
-                    var stopwatch = Stopwatch.StartNew();
                     var token = string.Empty;
                     if (subscribeEvent.AuthType == (int)EventbusAuthType.OAuth2)
                     {
