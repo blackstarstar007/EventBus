@@ -98,5 +98,11 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         /// </summary>
         [SugarColumn(ColumnName = "created_time", IsNullable = true)]
         public DateTime? CreatedTime { get; set; }
+
+        /// <summary>
+        /// 消费执行耗时（毫秒）
+        /// </summary>
+        [SugarColumn(ColumnName = "elapsed_ms", IsNullable = true)]
+        public long? ElapsedMs { get; set; }
     }
 }

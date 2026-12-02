@@ -24,7 +24,7 @@ public class DefaultConsumerClient : IConsumerClient
     /// <returns></returns>
     public async Task<List<ConsumerResult>> Consume(List<string> topics, CancellationToken ct = default)
     {
-        var messages = await _db.Queryable<EventbusPublishMessageRecord>()
+        var messages = await _db.CopyNew().Queryable<EventbusPublishMessageRecord>()
             .Where(m => m.Status == (int)EventStatusEnums.Unprocessed && topics.Contains(m.EventCode))
             .OrderBy(m => m.CreatedTime)
             .Select(m=>new ConsumerResult

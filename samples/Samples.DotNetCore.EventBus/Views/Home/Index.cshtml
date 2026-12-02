@@ -1,8 +1,342 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@using DotNetCore.EventBus.Infrastructure.Models.Enums
+@model DotNetCore.EventBus.Infrastructure.ViewModel.EventbusOverviewViewModel
+@{
+    ViewData["Title"] = "总概览";
+    var labelsAttr = string.Join(",", Model.ChartLabels);
+    var publishAttr = string.Join(",", Model.PublishSeries);
+    var consumeAttr = string.Join(",", Model.ConsumeSeries);
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://docs.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="container mt-4">
+    <!-- 统计卡片 -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4">
+            <div class="overview-stat">
+                <div class="overview-stat-icon" style="background:#eef2ff;color:#4f46e5;">
+                    <i class="bi bi-diagram-3"></i>
+                </div>
+                <div>
+                    <div class="overview-stat-label">事件分组总数</div>
+                    <div class="overview-stat-value">@Model.TotalGroups</div>
+                    <div class="overview-stat-sub">
+                        <span class="text-success">启动 @Model.RunningGroups</span>
+                        <span class="text-muted">停止 @Model.StoppedGroups</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="overview-stat">
+                <div class="overview-stat-icon" style="background:#f5f3ff;color:#7c3aed;">
+                    <i class="bi bi-journal-check"></i>
+                </div>
+                <div>
+                    <div class="overview-stat-label">注册事件总数</div>
+                    <div class="overview-stat-value">@Model.TotalRegisteredEvents</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="overview-stat">
+                <div class="overview-stat-icon" style="background:#ecfeff;color:#0e7490;">
+                    <i class="bi bi-bell"></i>
+                </div>
+                <div>
+                    <div class="overview-stat-label">订阅事件总数</div>
+                    <div class="overview-stat-value">@Model.TotalSubscribes</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="overview-stat">
+                <div class="overview-stat-icon" style="background:#f0fdf4;color:#15803d;">
+                    <i class="bi bi-send"></i>
+                </div>
+                <div>
+                    <div class="overview-stat-label">发布消息总数</div>
+                    <div class="overview-stat-value">@Model.TotalPublishMessages</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="overview-stat">
+                <div class="overview-stat-icon" style="background:#fef3c7;color:#b45309;">
+                    <i class="bi bi-hourglass-split"></i>
+                </div>
+                <div>
+                    <div class="overview-stat-label">待消费消息总数</div>
+                    <div class="overview-stat-value">@Model.PendingConsumeMessages</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="overview-stat">
+                <div class="overview-stat-icon" style="background:#fffbeb;color:#b45309;">
+                    <i class="bi bi-inbox"></i>
+                </div>
+                <div>
+                    <div class="overview-stat-label">消费消息总数</div>
+                    <div class="overview-stat-value">@Model.TotalConsumeRecords</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="overview-stat">
+                <div class="overview-stat-icon" style="background:#dcfce7;color:#16a34a;">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+                <div>
+                    <div class="overview-stat-label">成功消费</div>
+                    <div class="overview-stat-value">@Model.SuccessConsume</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="overview-stat">
+                <div class="overview-stat-icon" style="background:#fef2f2;color:#dc2626;">
+                    <i class="bi bi-x-circle"></i>
+                </div>
+                <div>
+                    <div class="overview-stat-label">失败消费</div>
+                    <div class="overview-stat-value">@Model.FailedConsume</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="overview-stat">
+                <div class="overview-stat-icon" style="background:#e0f2fe;color:#0369a1;">
+                    <i class="bi bi-clock-history"></i>
+                </div>
+                <div>
+                    <div class="overview-stat-label">消费平均耗时</div>
+                    <div class="overview-stat-value">
+                        @Model.AverageElapsedMs.ToString("0.0")<span style="font-size:13px;color:var(--app-muted);font-weight:500;"> ms</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 生产/消费趋势 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-graph-up"></i> 生产 / 消费消息趋势（近7天）
+                </h5>
+                <div class="chart-legend">
+                    <span><span class="dot" style="background:#4f46e5;"></span>生产消息</span>
+                    <span><span class="dot" style="background:#f59e0b;"></span>消费消息</span>
+                </div>
+            </div>
+            <div id="trafficChart" class="traffic-chart"
+                 data-labels="@labelsAttr"
+                 data-publish="@publishAttr"
+                 data-consume="@consumeAttr"></div>
+        </div>
+    </div>
+
+    <!-- 失败最多的事件 TOP50 -->
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title mb-3">
+                <i class="bi bi-exclamation-triangle"></i> 失败最多的事件 TOP50
+            </h5>
+            @if (Model.TopFailures.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 80px;">排名</th>
+                                <th>事件编码</th>
+                                <th>事件名称</th>
+                                <th style="width: 140px;">失败次数</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ var rank = 0; }
+                            @foreach (var item in Model.TopFailures)
+                            {
+                                rank++;
+                                <tr>
+                                    <td><span class="rank-badge @(rank <= 3 ? "top-3" : "")">@rank</span></td>
+                                    <td><span class="badge bg-info">@item.EventCode</span></td>
+                                    <td>@(string.IsNullOrEmpty(item.EventName) ? "-" : item.EventName)</td>
+                                    <td><span class="fail-count-badge">@item.FailCount</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-emoji-smile display-4 text-muted"></i>
+                    <p class="text-muted mt-2">暂无失败消费记录</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- 消费执行耗时最长的 TOP50 -->
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">
+                <i class="bi bi-stopwatch"></i> 消费执行耗时最长的 TOP50
+            </h5>
+            @if (Model.TopSlowExecutions.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 70px;">排名</th>
+                                <th>事件编码</th>
+                                <th>事件名称</th>
+                                <th>订阅应用</th>
+                                <th style="width: 120px;">耗时(ms)</th>
+                                <th style="width: 100px;">响应状态</th>
+                                <th style="width: 100px;">执行状态</th>
+                                <th style="width: 170px;">执行时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ var slowRank = 0; }
+                            @foreach (var item in Model.TopSlowExecutions)
+                            {
+                                slowRank++;
+                                <tr>
+                                    <td><span class="rank-badge @(slowRank <= 3 ? "top-3" : "")">@slowRank</span></td>
+                                    <td><span class="badge bg-info">@item.EventCode</span></td>
+                                    <td>@(string.IsNullOrEmpty(item.EventName) ? "-" : item.EventName)</td>
+                                    <td><span class="badge bg-secondary">@item.SubscribeClientId</span></td>
+                                    <td><span class="fail-count-badge" style="background:#eff6ff;color:#1d4ed8;">@(item.ElapsedMs ?? 0)</span></td>
+                                    <td>
+                                        @if (item.ResponseStatus == 200)
+                                        {
+                                            <span class="badge bg-success">@item.ResponseStatus</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">@(item.ResponseStatus?.ToString() ?? "-")</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (item.Status == (int)EventStatusEnums.Successed)
+                                        {
+                                            <span class="badge bg-success">成功</span>
+                                        }
+                                        else if (item.Status == (int)EventStatusEnums.Failed)
+                                        {
+                                            <span class="badge bg-danger">失败</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">未处理</span>
+                                        }
+                                    </td>
+                                    <td class="text-muted small">@item.CreatedTime</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-stopwatch display-4 text-muted"></i>
+                    <p class="text-muted mt-2">暂无消费耗时记录</p>
+                </div>
+            }
+        </div>
+    </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var el = document.getElementById('trafficChart');
+            if (!el) return;
+
+            function esc(s) {
+                return String(s).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+            function parseNums(s) {
+                return (s || '').split(',').filter(function (x) { return x !== ''; }).map(function (x) { return Number(x) || 0; });
+            }
+
+            var labels = (el.getAttribute('data-labels') || '').split(',').filter(function (x) { return x !== ''; });
+            var publish = parseNums(el.getAttribute('data-publish'));
+            var consume = parseNums(el.getAttribute('data-consume'));
+            var n = Math.max(labels.length, publish.length, consume.length, 1);
+
+            var W = 900, H = 320, padL = 56, padR = 24, padT = 20, padB = 44;
+            var plotW = W - padL - padR, plotH = H - padT - padB;
+
+            var maxVal = 1;
+            publish.forEach(function (v) { if (v > maxVal) maxVal = v; });
+            consume.forEach(function (v) { if (v > maxVal) maxVal = v; });
+
+            function niceMax(v) {
+                if (v <= 5) return 5;
+                var pow = Math.pow(10, Math.floor(Math.log10(v)));
+                var frac = v / pow;
+                var nice = frac <= 1 ? 1 : frac <= 2 ? 2 : frac <= 5 ? 5 : 10;
+                return nice * pow;
+            }
+            var top = niceMax(maxVal);
+
+            function x(i) {
+                if (n <= 1) return padL + plotW / 2;
+                return padL + (plotW / (n - 1)) * i;
+            }
+            function y(v) {
+                return padT + plotH - (v / top) * plotH;
+            }
+
+            var parts = [];
+            parts.push('<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img" aria-label="近7天生产与消费消息趋势">');
+
+            var grid = 5;
+            for (var g = 0; g <= grid; g++) {
+                var val = top * g / grid;
+                var yy = y(val);
+                parts.push('<line x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy + '" stroke="#eef2f7" stroke-width="1"/>');
+                parts.push('<text x="' + (padL - 10) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="12" fill="#94a3b8">' + Math.round(val) + '</text>');
+            }
+
+            for (var i = 0; i < n; i++) {
+                if (labels[i]) {
+                    parts.push('<text x="' + x(i) + '" y="' + (H - padB + 22) + '" text-anchor="middle" font-size="12" fill="#64748b">' + esc(labels[i]) + '</text>');
+                }
+            }
+
+            function drawSeries(values, color, fill) {
+                if (!values.length) return;
+                if (fill) {
+                    var d = 'M ' + x(0) + ' ' + y(0)
+                        + ' L ' + values.map(function (v, i) { return x(i) + ' ' + y(v); }).join(' L ')
+                        + ' L ' + x(values.length - 1) + ' ' + y(0) + ' Z';
+                    parts.push('<path d="' + d + '" fill="' + fill + '" stroke="none"/>');
+                }
+                var pts = values.map(function (v, i) { return x(i) + ',' + y(v); }).join(' ');
+                parts.push('<polyline fill="none" stroke="' + color + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + pts + '"/>');
+                values.forEach(function (v, i) {
+                    parts.push('<circle cx="' + x(i) + '" cy="' + y(v) + '" r="3.5" fill="#fff" stroke="' + color + '" stroke-width="2"><title>'
+                        + esc(labels[i] || '') + '：' + v + '</title></circle>');
+                });
+            }
+
+            drawSeries(consume, '#f59e0b', 'rgba(245,158,11,0.10)');
+            drawSeries(publish, '#4f46e5', 'rgba(79,70,229,0.10)');
+
+            parts.push('</svg>');
+            el.innerHTML = parts.join('');
+        })();
+    </script>
+}

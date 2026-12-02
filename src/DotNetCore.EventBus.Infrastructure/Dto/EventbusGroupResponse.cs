@@ -43,5 +43,10 @@ namespace DotNetCore.EventBus.Infrastructure.Dto
         /// 创建时间
         /// </summary>           
         public DateTime? CreatedTime { get; set; }
+
+        /// <summary>
+        /// 消费是否正在运行（运行时状态，非数据库字段）
+        /// </summary>
+        public bool IsRunning { get; set; }
     }
 }

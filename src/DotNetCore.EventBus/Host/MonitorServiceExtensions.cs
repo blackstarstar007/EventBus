@@ -8,13 +8,14 @@ namespace DotNetCore.EventBus.Host;
     public static class MonitorServiceExtensions
     {
     /// <summary>
-    /// ×¢Èë¼àÌý·þÎñ
+    /// ×¢ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     /// </summary>
     /// <param name="service"></param>
     /// <param name="configuration"></param>
     /// <returns></returns>
         public static IServiceCollection AddMonitorService(this IServiceCollection service)
         {
+            service.AddSingleton<IGroupConsumerManager, GroupConsumerManager>();
             service.AddHostedService<MonitorService>();
             // service.AddHostedService<MonitorCompensateService>();
             service.AddSingleton<IProcessorFacotory, DefaultProcessorFacotory>();

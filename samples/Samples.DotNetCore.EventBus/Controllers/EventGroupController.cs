@@ -5,6 +5,7 @@ using DotNetCore.EventBus.Infrastructure.Paged;
 using DotNetCore.EventBus.Infrastructure.Redis;
 using DotNetCore.EventBus.Infrastructure.Results;
 using DotNetCore.EventBus.Infrastructure.ViewModel;
+using GroupOrder.EventBus.Worker.Host;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using SqlSugar;
@@ -23,13 +24,15 @@ namespace Samples.DotNetCore.EventBus.Controllers
         // private readonly KafkaProduceClient _kafkaProduceClient;
         private readonly ISqlSugarClient _db;
         private readonly IRedisService _redisService;
+        private readonly IGroupConsumerManager _groupConsumerManager;
 
         public EventGroupController(ILogger<EventGroupController> logger,
             IOptions<EventbusOptions> kafkaOptions,
             // KafkaConsumerClient kafkaConsumerClient,
             // KafkaProduceClient kafkaProduceClient,
             ISqlSugarClient db,
-            IRedisService redisService)
+            IRedisService redisService,
+            IGroupConsumerManager groupConsumerManager)
         {
             _logger = logger;
             _kafkaOptions = kafkaOptions;
@@ -37,6 +40,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             // _kafkaProduceClient = kafkaProduceClient;
             _db = db;
             _redisService = redisService;
+            _groupConsumerManager = groupConsumerManager;
         }
 
         /// <summary>
@@ -60,11 +64,111 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     CreatedBy = x.CreatedBy,
                     CreatedName = x.CreatedName,
                     CreatedTime = x.CreatedTime,
+                    IsRunning = SqlFunc.IIF(x.IsRunning == true, true, false),
                 })
                 .OrderByDescending(x => x.CreatedTime)
                 .ToPageListAsync(request.PageIndex, request.PageSize, total);
             var page = new PaginationViewModel<EventbusGroupResponse>(request.PageIndex, request.PageSize, data, total);
             return View(new EventbusGroupViewModel() { Page = page });
+        }
+
+        /// <summary>
+        /// 事件分组-启动消费
+        /// </summary>
+        [HttpPost("Start")]
+        public async Task<IActionResult> Start(string id)
+        {
+            var group = await _db.Queryable<EventbusGroup>()
+                .Where(x => x.Id == id)
+                .FirstAsync();
+            if (group == null)
+            {
+                TempData["Error"] = "分组不存在";
+                return Redirect("Index");
+            }
+            var topics = await _db.Queryable<EventbusRegisterList>()
+                .Where(x => x.GroupCode == group.GroupCode)
+                .Select(x => x.EventCode)
+                .ToListAsync();
+            var (ok, message) = await _groupConsumerManager.StartAsync(group.GroupCode, topics);
+            if (!ok)
+            {
+                TempData["Error"] = message;
+                return Redirect("Index");
+            }
+            group.IsRunning = true;
+            await _db.Updateable(group)
+                .UpdateColumns(x => new { x.IsRunning })
+                .ExecuteCommandAsync();
+            TempData["Success"] = $"分组【{group.GroupName}】{message}";
+            return Redirect("Index");
+        }
+
+        /// <summary>
+        /// 事件分组-停止消费
+        /// </summary>
+        [HttpPost("Stop")]
+        public async Task<IActionResult> Stop(string id)
+        {
+            var group = await _db.Queryable<EventbusGroup>()
+                .Where(x => x.Id == id)
+                .FirstAsync();
+            if (group == null)
+            {
+                TempData["Error"] = "分组不存在";
+                return Redirect("Index");
+            }
+            var (ok, message) = await _groupConsumerManager.StopAsync(group.GroupCode);
+            group.IsRunning = false;
+            await _db.Updateable(group)
+                .UpdateColumns(x => new { x.IsRunning })
+                .ExecuteCommandAsync();
+            TempData["Success"] = ok ? $"分组【{group.GroupName}】{message}" : $"分组【{group.GroupName}】已停止";
+            return Redirect("Index");
+        }
+
+        /// <summary>
+        /// 事件分组-运行日志
+        /// </summary>
+        [HttpGet("Logs")]
+        public async Task<IActionResult> Logs(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return Redirect("Index");
+            }
+            var group = await _db.Queryable<EventbusGroup>()
+                .Where(x => x.Id == id)
+                .FirstAsync();
+            if (group == null)
+            {
+                return Redirect("Index");
+            }
+            var viewModel = new EventbusGroupLogViewModel
+            {
+                Group = group,
+                IsRunning = group.IsRunning == true,
+                Logs = _groupConsumerManager.GetLogs(group.GroupCode).ToList(),
+            };
+            return View(viewModel);
+        }
+
+        /// <summary>
+        /// 事件分组-运行日志（轮询接口）
+        /// </summary>
+        [HttpGet("GetLogs")]
+        public async Task<IActionResult> GetLogs(string groupCode, int take = 200)
+        {
+            var group = await _db.Queryable<EventbusGroup>()
+                .Where(x => x.GroupCode == groupCode)
+                .FirstAsync();
+            var logs = _groupConsumerManager.GetLogs(groupCode, take);
+            return Json(new
+            {
+                success = true,
+                isRunning = group?.IsRunning == true,
+                logs,
+            });
         }
 
         /// <summary>

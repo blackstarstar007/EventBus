@@ -52,6 +52,12 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         public DateTime? CreatedTime { get; set; }
 
         /// <summary>
+        /// 是否运行中（落库的期望状态）
+        /// </summary>
+        [SugarColumn(ColumnName = "is_running", IsNullable = true)]
+        public bool? IsRunning { get; set; }
+
+        /// <summary>
         /// 备注
         /// </summary>
         [SugarColumn(ColumnName = "remark", IsNullable = true, ColumnDataType = "text")]

@@ -85,6 +85,7 @@ public class DefaultProcessor : IProcessor
                 if (isExistRecord == true)
                 {
                     _logger.LogWarning("【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅clientId：{@clientId}，已经执行调用，请勿重复执行", eventId, eventCode, subscribeEvent.ClientId);
+                    await WriteGroupLogAsync(group, "INFO", $"订阅应用 {subscribeEvent.ClientId} 已执行事件 {eventCode}（{eventId}），跳过重复执行", eventId);
                     continue;
                 }
                 var clientId = subscribeEvent.ClientId;
@@ -106,6 +107,7 @@ public class DefaultProcessor : IProcessor
                     CreatedTime = DateTime.Now,
                 };
                 _logger.LogDebug("【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅者：{@clientId}，调用执行api：{@apiUrl}", eventId, eventCode, clientId, apiUrl);
+                var stopwatch = System.Diagnostics.Stopwatch.StartNew();
                 try
                 {
                     var token = string.Empty;
@@ -160,8 +162,15 @@ public class DefaultProcessor : IProcessor
                 }
                 finally
                 {
+                    stopwatch.Stop();
+                    eventbusSubscribeMessageRecord.ElapsedMs = stopwatch.ElapsedMilliseconds;
                     await this.CreateEventSubscribeMessageRecord(eventbusSubscribeMessageRecord);
                     _logger.LogInformation("【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅者：{@clientId}，执行完成。", eventId, eventCode, subscribeEvent.ClientId);
+
+                    var subscriberSuccess = eventbusSubscribeMessageRecord.Status == (int)EventStatusEnums.Successed;
+                    await WriteGroupLogAsync(group, subscriberSuccess ? "INFO" : "ERROR",
+                        $"订阅应用 {subscribeEvent.ClientId} 执行事件 {eventCode}（{eventId}），状态：{(subscriberSuccess ? "成功" : "失败")}，响应状态：{eventbusSubscribeMessageRecord.ResponseStatus}",
+                        eventId);
                 }
             }
 
@@ -176,6 +185,30 @@ public class DefaultProcessor : IProcessor
         {
             _logger.LogError(ex, "【事件总线】，事件Id：{@eventId}，事件名称：{@topic}，处理发生异常", eventId, topic);
             return false;
+        }
+    }
+
+    /// <summary>
+    /// 写入分组消费日志（记录具体订阅应用的消费情况）
+    /// </summary>
+    private async Task WriteGroupLogAsync(string groupCode, string level, string message, string eventId = null)
+    {
+        try
+        {
+            var entity = new EventbusGroupLog
+            {
+                Id = IdGenerateExtension.NewSequentialGuid(),
+                GroupCode = groupCode,
+                EventId = eventId,
+                Level = level,
+                Message = message,
+                CreatedTime = DateTime.Now,
+            };
+            await _db.CopyNew().Insertable(entity).ExecuteCommandAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "【事件总线】，写入分组消费日志失败，分组：{@groupCode}，内容：{@message}", groupCode, message);
         }
     }
 

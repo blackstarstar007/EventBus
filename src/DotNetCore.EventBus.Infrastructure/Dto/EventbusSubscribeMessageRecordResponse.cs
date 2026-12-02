@@ -99,4 +99,9 @@ public class EventbusSubscribeMessageRecordResponse
     /// Nullable:True
     /// </summary>
     public DateTime? CreatedTime { get; set; }
+
+    /// <summary>
+    /// 消费执行耗时（毫秒）
+    /// </summary>
+    public long? ElapsedMs { get; set; }
 }

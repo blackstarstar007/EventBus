@@ -104,7 +104,9 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 Request = new EventbusRegisterPublishRequest
                 {
                     RegisterId = register.Id,
+                    ClientId = "eventbus",
                     EventId = IdGenerateExtension.NewSequentialGuid(),
+                    BizNo = GenerateBizNo(),
                     EventData = register.EventParams,
                 },
             };
@@ -192,6 +194,14 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 Applications = applications,
                 Request = request,
             });
+        }
+
+        /// <summary>
+        /// 生成业务编号：ord_ + 4 位随机数（如 ord_0001）
+        /// </summary>
+        private static string GenerateBizNo()
+        {
+            return "ord_" + Random.Shared.Next(1, 10000).ToString("D4");
         }
 
         private static readonly JsonSerializerOptions _signJsonOptions = new JsonSerializerOptions
