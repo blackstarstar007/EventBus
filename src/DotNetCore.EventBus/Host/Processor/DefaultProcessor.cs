@@ -14,6 +14,7 @@ using DotNetCore.EventBus.Infrastructure.Enums;
 using DotNetCore.EventBus.Infrastructure.Encrypt;
 using System.Text.Json;
 using System.Text.Encodings.Web;
+using System.Diagnostics;
 
 namespace DotNetCore.EventBus.Host.Processor;
 
@@ -107,9 +108,9 @@ public class DefaultProcessor : IProcessor
                     CreatedTime = DateTime.Now,
                 };
                 _logger.LogDebug("【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅者：{@clientId}，调用执行api：{@apiUrl}", eventId, eventCode, clientId, apiUrl);
-                var stopwatch = System.Diagnostics.Stopwatch.StartNew();
                 try
                 {
+                    var stopwatch = Stopwatch.StartNew();
                     var token = string.Empty;
                     if (subscribeEvent.AuthType == (int)EventbusAuthType.OAuth2)
                     {
