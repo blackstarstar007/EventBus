@@ -65,10 +65,10 @@ public class DefaultProcessor : IProcessor
     {
         try
         {
-            _logger.LogDebug("【事件总线】，开始处理handle api，事件名称：{@topic}，入参：{@value}", topic, value);
+            _logger.LogDebug("【事件总线】，事件Id：{@eventId}，事件编码：{@topic}，入参：{@value}", eventId, topic, value);
             if (string.IsNullOrEmpty(value))
             {
-                _logger.LogInformation("【事件总线】，事件名称：{@topic}，消息内容为空", topic);
+                _logger.LogWarning("【事件总线】，事件Id：{@eventId}，事件编码：{@topic}，消息内容为空", eventId, topic);
                 return false;
             }
             var eventCode = topic.Replace($"{_eventbusOptions.Prefix}_", "");
@@ -76,16 +76,15 @@ public class DefaultProcessor : IProcessor
             var subscribeEventList = await this.GetSubscribeEventList(eventCode);
             var eventSubscribeMessageRecords = await this.GetEventSubscribeMessageRecord(eventId);
 
-            _logger.LogInformation("【事件总线】，事件名称：{@topic}，订阅列表总数：{@count}", topic, subscribeEventList.Count);
+            _logger.LogDebug("【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅列表总数：{@count}", eventId, eventCode, subscribeEventList.Count);
             foreach (var subscribeEvent in subscribeEventList)
             {
-                
                 var isExistRecord = eventSubscribeMessageRecords?
                     .Where(x => x.EventId == eventId && x.SubscribeId == subscribeEvent.Id && x.Status == (int)EventStatusEnums.Successed)
                     .Any();
                 if (isExistRecord == true)
                 {
-                    _logger.LogInformation("【事件总线】，事件名称：{@topic}，订阅clientId：{@clientId}，事件编码：{@eventCode}，已经执行调用，请勿重复执行", topic, subscribeEvent.ClientId, eventCode);
+                    _logger.LogWarning("【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅clientId：{@clientId}，已经执行调用，请勿重复执行", eventId, eventCode, subscribeEvent.ClientId);
                     continue;
                 }
                 var clientId = subscribeEvent.ClientId;
@@ -106,7 +105,7 @@ public class DefaultProcessor : IProcessor
                     RequestContent = value,
                     CreatedTime = DateTime.Now,
                 };
-                _logger.LogInformation("【事件总线】，client：{@clientId}，调用执行api：{@apiUrl}", clientId, apiUrl);
+                _logger.LogDebug("【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅者：{@clientId}，调用执行api：{@apiUrl}", eventId, eventCode, clientId, apiUrl);
                 try
                 {
                     var token = string.Empty;
@@ -128,18 +127,18 @@ public class DefaultProcessor : IProcessor
                     eventbusSubscribeMessageRecord.ResponseContent = await result!.GetStringAsync();
                     if (result?.StatusCode == (int)HttpStatusCode.OK)
                     {
-                        _logger.LogDebug("【事件总线】，订阅者，{@clientId}，执行回调【{@apiUrl}】成功", clientId, apiUrl);
+                        _logger.LogDebug("【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅者：{@clientId}，执行回调【{@apiUrl}】成功", eventId, eventCode, clientId, apiUrl);
                     }
                     else
                     {
                         eventbusSubscribeMessageRecord.Status = (int)EventStatusEnums.Failed;
-                        _logger.LogInformation("【事件总线】，订阅者，{@clientId}，执行回调【{@apiUrl}】失败", clientId, apiUrl);
+                        _logger.LogError("【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅者：{@clientId}，执行回调【{@apiUrl}】失败", eventId, eventCode, clientId, apiUrl);
                     }
                 }
                 catch (FlurlHttpTimeoutException ex)
                 {
                     // handle timeout
-                    _logger.LogError(ex, "【事件总线】，订阅者，{@clientId}，执行回调【{@apiUrl}】超时异常", clientId, apiUrl);
+                    _logger.LogError(ex, "【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅者：{@clientId}，执行回调【{@apiUrl}】超时异常", eventId, eventCode, clientId, apiUrl);
                     eventbusSubscribeMessageRecord.ResponseStatus = ex.StatusCode;
                     eventbusSubscribeMessageRecord.Status = (int)EventStatusEnums.Failed;
                     eventbusSubscribeMessageRecord.Remark = "http超时异常，" + ex.StackTrace;
@@ -147,14 +146,14 @@ public class DefaultProcessor : IProcessor
                 catch (FlurlHttpException ex)
                 {
                     // handle error response
-                    _logger.LogError(ex, "【事件总线】，订阅者，{@clientId}，执行回调【{@apiUrl}】http异常", clientId, apiUrl);
+                    _logger.LogError(ex, "【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅者：{@clientId}，执行回调【{@apiUrl}】http异常", eventId, eventCode, clientId, apiUrl);
                     eventbusSubscribeMessageRecord.ResponseStatus = ex.StatusCode;
                     eventbusSubscribeMessageRecord.Status = (int)EventStatusEnums.Failed;
                     eventbusSubscribeMessageRecord.Remark = "http异常，" + ex.StackTrace;
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "【事件总线】，订阅者，{@clientId}，执行回调【{@apiUrl}】异常", clientId, apiUrl);
+                    _logger.LogError(ex, "【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅者：{@clientId}，执行回调【{@apiUrl}】异常", eventId, eventCode, clientId, apiUrl);
                     eventbusSubscribeMessageRecord.ResponseStatus = 500;
                     eventbusSubscribeMessageRecord.Status = (int)EventStatusEnums.Failed;
                     eventbusSubscribeMessageRecord.Remark = "异常，" + ex.StackTrace;
@@ -162,6 +161,7 @@ public class DefaultProcessor : IProcessor
                 finally
                 {
                     await this.CreateEventSubscribeMessageRecord(eventbusSubscribeMessageRecord);
+                    _logger.LogInformation("【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅者：{@clientId}，执行完成。", eventId, eventCode, subscribeEvent.ClientId);
                 }
             }
 
