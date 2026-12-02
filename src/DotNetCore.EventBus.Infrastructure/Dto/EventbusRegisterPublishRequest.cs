@@ -1,14 +1,14 @@
 namespace DotNetCore.EventBus.Infrastructure.Dto;
 
 /// <summary>
-/// 订阅事件-发布消息请求
+/// 注册事件-发布消息请求
 /// </summary>
-public class EventbusSubscribePublishRequest
+public class EventbusRegisterPublishRequest
 {
     /// <summary>
-    /// 订阅事件id
+    /// 注册事件id
     /// </summary>
-    public string SubscribeId { get; set; }
+    public string RegisterId { get; set; }
 
     /// <summary>
     /// 发布应用ID

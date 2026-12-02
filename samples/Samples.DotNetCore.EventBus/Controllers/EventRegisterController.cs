@@ -1,6 +1,7 @@
 ﻿using DotNetCore.EventBus.Infrastructure.Dto;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Models;
+using DotNetCore.EventBus.Infrastructure.Models.Enums;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Paged;
 using DotNetCore.EventBus.Infrastructure.Redis;
@@ -70,6 +71,122 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .OrderBy(x => x.Sort)
                 .ToListAsync();
             return View(new EventbusRegisterListViewModel() { Page = page });
+        }
+
+        /// <summary>
+        /// 注册事件-发布消息
+        /// </summary>
+        [HttpGet("Publish")]
+        public async Task<IActionResult> Publish(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return Redirect("Index");
+            }
+            var register = await _db.Queryable<EventbusRegisterList>()
+                .Where(x => x.Id == id)
+                .FirstAsync();
+            if (register == null)
+            {
+                TempData["Error"] = "注册事件不存在，无法发布消息";
+                return Redirect("Index");
+            }
+            var applications = await _db.Queryable<Applications>()
+                .OrderBy(x => x.ClientId)
+                .ToListAsync();
+            var viewModel = new EventbusRegisterPublishViewModel
+            {
+                Register = register,
+                Applications = applications,
+                Request = new EventbusRegisterPublishRequest
+                {
+                    RegisterId = register.Id,
+                    EventData = register.EventParams,
+                },
+            };
+            return View(viewModel);
+        }
+
+        /// <summary>
+        /// 注册事件-发布消息
+        /// </summary>
+        [HttpPost("Publish")]
+        public async Task<IActionResult> Publish([FromForm] EventbusRegisterPublishRequest request)
+        {
+            if (string.IsNullOrEmpty(request.RegisterId))
+            {
+                return Redirect("Index");
+            }
+            var register = await _db.Queryable<EventbusRegisterList>()
+                .Where(x => x.Id == request.RegisterId)
+                .FirstAsync();
+            if (register == null)
+            {
+                TempData["Error"] = "注册事件不存在，无法发布消息";
+                return Redirect("Index");
+            }
+            if (string.IsNullOrEmpty(request.ClientId))
+            {
+                return await PublishErrorAsync("请选择发布应用", register, request);
+            }
+            var application = await _db.Queryable<Applications>()
+                .Where(x => x.ClientId == request.ClientId)
+                .FirstAsync();
+            if (application == null)
+            {
+                return await PublishErrorAsync("所选发布应用不存在", register, request);
+            }
+            if (string.IsNullOrWhiteSpace(request.EventData))
+            {
+                return await PublishErrorAsync("事件数据不能为空", register, request);
+            }
+            var eventId = string.IsNullOrWhiteSpace(request.EventId)
+                ? IdGenerateExtension.NewSequentialGuid()
+                : request.EventId.Trim();
+            var isExists = await _db.Queryable<EventbusPublishMessageRecord>()
+                .Where(x => x.EventId == eventId)
+                .AnyAsync();
+            if (isExists)
+            {
+                return await PublishErrorAsync("事件ID已存在，请更换后重试", register, request);
+            }
+
+            var model = new EventbusPublishMessageRecord
+            {
+                Id = IdGenerateExtension.NewSequentialGuid(),
+                ClientId = request.ClientId,
+                EventId = eventId,
+                EventCode = register.EventCode,
+                EventName = register.EventName,
+                EventData = request.EventData,
+                Status = (int)EventStatusEnums.Unprocessed,
+                TryCount = 0,
+                Remark = request.Remark,
+                CreatedBy = "1",
+                CreatedName = "1",
+                CreatedTime = DateTime.Now,
+            };
+            var result = await _db.Insertable(model).ExecuteCommandAsync();
+            if (result <= 0)
+            {
+                return await PublishErrorAsync("发布消息失败", register, request);
+            }
+            TempData["Success"] = $"事件【{register.EventName}】消息已发布";
+            return RedirectToAction("Index", "EventMessage");
+        }
+
+        private async Task<IActionResult> PublishErrorAsync(string error, EventbusRegisterList register, EventbusRegisterPublishRequest request)
+        {
+            var applications = await _db.Queryable<Applications>()
+                .OrderBy(x => x.ClientId)
+                .ToListAsync();
+            ViewData["Error"] = error;
+            return View(new EventbusRegisterPublishViewModel
+            {
+                Register = register,
+                Applications = applications,
+                Request = request,
+            });
         }
 
         /// <summary>

@@ -15,33 +15,11 @@ public class DefaultConsumerClient : IConsumerClient
         _logger = logger;
         _db = db;
     }
-    /// <summary>
-    /// 启动消费者（开始监听/拉取消息）
-    /// </summary>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    /// <exception cref="NotImplementedException"></exception>
-    public Task StartAsync(CancellationToken cancellationToken = default)
-    {
-        throw new NotImplementedException();
-    }
-
-    /// <summary>
-    /// 停止消费者（优雅关闭，释放连接）
-    /// </summary>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    /// <exception cref="NotImplementedException"></exception>
-    public Task StopAsync(CancellationToken cancellationToken = default)
-    {
-        throw new NotImplementedException();
-    }
 
     /// <summary>
     /// 拉取消息
     /// </summary>
     /// <param name="topics"></param>
-    /// <param name="num"></param>
     /// <param name="ct"></param>
     /// <returns></returns>
     public async Task<List<ConsumerResult>> Consume(List<string> topics, CancellationToken ct = default)

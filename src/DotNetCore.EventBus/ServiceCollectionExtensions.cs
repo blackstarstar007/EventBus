@@ -1,5 +1,6 @@
 ﻿using DotNetCore.EventBus.Default;
 using DotNetCore.EventBus.Host;
+using DotNetCore.EventBus.Infrastructure.Abstractions;
 using DotNetCore.EventBus.Infrastructure.Http;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Redis;
@@ -51,7 +52,7 @@ namespace DotNetCore.EventBus
                     break;
                 case "default":
                 default:
-                    services.AddDefaultEventBus(options);    // 扩展方法在 Default 项目中
+                    services.AddSingleton<IConsumerClient, DefaultConsumerClient>();
                     break;
             }
 

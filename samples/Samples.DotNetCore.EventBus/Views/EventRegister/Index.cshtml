@@ -10,6 +10,15 @@
         </a>
     </div>
 
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
     <!-- 搜索框 -->
     <div class="card mb-4">
         <div class="card-body">
@@ -77,6 +86,9 @@
                                     <td>@item.CreatedTime</td>
                                     <td>
                                         <div class="btn-group btn-group-sm" role="group">
+                                            <a class="btn btn-table-action btn-publish" title="发布消息" href="Publish?id=@item.Id">
+                                                <i class="bi bi-send"></i>
+                                            </a>
                                             <a class="btn btn-table-action btn-view" title="查看" href="Detail?id=@item.Id">
                                                 <i class="bi bi-eye"></i>
                                             </a>
