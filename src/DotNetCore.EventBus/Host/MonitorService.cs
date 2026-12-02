@@ -99,11 +99,10 @@ namespace GroupOrder.EventBus.Worker.Host
                     _logger.LogInformation($"{_serviceDesc}，分组：{groupCode}，启动成功");
                 }
             }
+
+            // 等待所有消费者任务完成
             await Task.WhenAll(consumerTasks);
-
             _logger.LogInformation($"{_serviceDesc}，启动完毕。");
-
-            await Task.Delay(1000 * 5, ct); // 每5s执行一次
         }
 
         /// <summary>
