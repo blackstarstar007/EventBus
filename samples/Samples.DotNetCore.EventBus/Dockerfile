@@ -1,5 +1,6 @@
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
 ENV TZ=Asia/Shanghai
+ENV ASPNETCORE_HTTP_PORTS=80
 WORKDIR /app
 EXPOSE 80
 
