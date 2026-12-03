@@ -32,7 +32,7 @@ jobs:
     - name: Build and push
       uses: docker/build-push-action@v4
       with:
-        context: ./src
-        file: ./src/Samples.DotNetCore.EventBus/Dockerfile
+        context: ./
+        file: ./samples/Samples.DotNetCore.EventBus/Dockerfile
         push: true
         tags: ${{ secrets.REGISTRY_URL }}/blackstarstar007/eventbus:latest
