@@ -16,7 +16,7 @@ COPY ["src/DotNetCore.EventBus.Kafka/DotNetCore.EventBus.Kafka.csproj", "src/Dot
 
 RUN dotnet restore "samples/Samples.DotNetCore.EventBus/Samples.DotNetCore.EventBus.csproj"
 COPY . .
-WORKDIR "samples/Samples.DotNetCore.EventBus"
+WORKDIR "/samples/Samples.DotNetCore.EventBus"
 RUN dotnet build "Samples.DotNetCore.EventBus.csproj" -c Release -o /app/build
 
 FROM build AS publish
