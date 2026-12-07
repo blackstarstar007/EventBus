@@ -27,5 +27,10 @@ namespace DotNetCore.EventBus.Infrastructure.Options
         /// retry interval
         /// </summary>
         public int RetryInterval { get; set; } = 300;
+
+        /// <summary>
+        /// 是否开启发布消息签名校验
+        /// </summary>
+        public bool ValidateSign { get; set; } = false;
     }
 }

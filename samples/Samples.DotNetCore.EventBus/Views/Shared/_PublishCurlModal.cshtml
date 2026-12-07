@@ -1,0 +1,60 @@
+@*
+    cURL / Postman 发布示例弹窗，配合 wwwroot/js/publish-curl.js 使用
+*@
+<div class="modal fade" id="curlModal" tabindex="-1" aria-labelledby="curlModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="curlModalTitle">
+                    <i class="bi bi-terminal"></i> cURL / Postman 发布示例
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">请求 URL</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="curlUrl" readonly />
+                        <button class="btn btn-outline-primary" type="button" id="copyUrlBtn">
+                            <i class="bi bi-clipboard"></i> 复制
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">签名 sign（自动计算）</label>
+                    <input type="text" class="form-control" id="curlSign" readonly
+                           placeholder="将根据发布应用 ClientSecret 自动计算" />
+                    <small class="form-text text-muted" id="curlSignHint">签名由发布应用的 ClientSecret 自动计算</small>
+                </div>
+
+                <div class="mb-2 d-flex justify-content-between align-items-center">
+                    <label class="form-label mb-0">cURL 命令</label>
+                    <button class="btn btn-sm btn-outline-primary" type="button" id="copyCurlBtn">
+                        <i class="bi bi-clipboard"></i> 复制 cURL
+                    </button>
+                </div>
+                <pre class="curl-code" id="curlCode"></pre>
+
+                <div class="mb-2 mt-3 d-flex justify-content-between align-items-center">
+                    <label class="form-label mb-0">请求体 (JSON)</label>
+                    <button class="btn btn-sm btn-outline-primary" type="button" id="copyBodyBtn">
+                        <i class="bi bi-clipboard"></i> 复制请求体
+                    </button>
+                </div>
+                <pre class="curl-code" id="curlBody"></pre>
+
+                <div class="alert alert-info mt-3 mb-0 small">
+                    <div class="fw-semibold mb-1"><i class="bi bi-postcard"></i> Postman 使用方式</div>
+                    <div>1. 方法选择 <strong>POST</strong>，URL 填入上方请求地址；</div>
+                    <div>2. Headers 添加 <code>Content-Type: application/json</code>；</div>
+                    <div>3. Body 选择 <strong>raw</strong> → <strong>JSON</strong>，粘贴上方请求体后发送。</div>
+                    <div class="mt-2">
+                        <i class="bi bi-fingerprint"></i> 签名算法：<code>MD5(事件数据按key排序拼接 key=value&amp;... + ClientSecret)</code>，
+                        系统会自动计算 <code>sign</code> 并写入请求体（需发布应用已存在且启用）。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

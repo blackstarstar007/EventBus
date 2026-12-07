@@ -17,24 +17,29 @@ public class EncryptExtension
     /// <summary>
     /// 获取md5加密签名
     /// </summary>
-    /// <param name="value"></param>
+    /// <param name="keyValues"></param>
     /// <param name="secret"></param>
     /// <returns></returns>
     public static string GetSignMd5(Dictionary<string, object> keyValues, string secret)
     {
-        var dic = keyValues.OrderBy(x => x.Key);
-        var dicStr = string.Empty;
-        foreach (var item in dic)
+        if (keyValues == null || keyValues.Count == 0)
+        {
+            return Md5(secret ?? string.Empty).ToLowerInvariant();
+        }
+
+        var builder = new StringBuilder();
+        foreach (var item in keyValues.OrderBy(x => x.Key))
         {
             if (item.Key.ToLower() == "sign")
             {
                 continue;
             }
-            dicStr += $"{item.Key.ToLower()}={item.Value}&";
+            builder.Append(item.Key.ToLower())
+                .Append('=')
+                .Append(item.Value)
+                .Append('&');
         }
-        var data = dicStr + secret;
-        Console.WriteLine($"签名字符串：{data}");
-        var sign = Md5(data).ToLower();
-        return sign;
+        builder.Append(secret);
+        return Md5(builder.ToString()).ToLowerInvariant();
     }
 }

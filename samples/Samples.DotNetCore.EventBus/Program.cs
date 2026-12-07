@@ -37,10 +37,9 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-// 2. ��Ӧ������ǰ���ֶ�����һ�� Scope ִ�г�ʼ��
+// 2. 初始化数据库（如果数据库不存在则创建数据库和表结构）
 using (var scope = app.Services.CreateScope())
 {
-    // �� Scope �л�ȡ Scoped ����
     var init = scope.ServiceProvider.GetRequiredService<MysqlInitialization>();
     await init.InitializeAsync();
 }

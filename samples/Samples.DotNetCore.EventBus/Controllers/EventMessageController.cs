@@ -134,14 +134,23 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 return await CreateErrorAsync("事件数据不能为空", request);
             }
 
+            var eventId = string.IsNullOrWhiteSpace(request.EventId)
+                ? IdGenerateExtension.NewSequentialGuid()
+                : request.EventId.Trim();
+            var isEventIdExists = await _db.Queryable<EventbusPublishMessageRecord>()
+                .Where(x => x.EventId == eventId)
+                .AnyAsync();
+            if (isEventIdExists)
+            {
+                return await CreateErrorAsync($"事件ID【{eventId}】已存在，请更换后重试", request);
+            }
+
             var model = new EventbusPublishMessageRecord()
             {
                 Id = IdGenerateExtension.NewSequentialGuid(),
                 ClientId = request.ClientId,
                 BizNo = request.BizNo?.Trim(),
-                EventId = string.IsNullOrWhiteSpace(request.EventId)
-                    ? IdGenerateExtension.NewSequentialGuid()
-                    : request.EventId.Trim(),
+                EventId = eventId,
                 EventCode = register.EventCode,
                 EventName = register.EventName,
                 EventData = request.EventData,

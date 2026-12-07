@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
 namespace DotNetCore.EventBus.Infrastructure.Dto;
@@ -24,15 +25,21 @@ public class EventBusPublishRequest
         public string EventCode { get; set; }
 
         /// <summary>
+        /// 事件名称
+        /// </summary>
+        [JsonPropertyName("event_name")]
+        public string EventName { get; set; }
+
+        /// <summary>
         /// 事件数据
         /// 建议格式为：json字符串格式
         /// </summary>
         public string EventData { get; set; }
 
         /// <summary>
-        /// 业务标识id
+        /// 业务标识（订单号、交易号等唯一特性字段）
         /// </summary>
-        public string BusinessId { get; set; }
+        public string BizNo { get; set; }
 
         /// <summary>
         /// 签名参数

@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "发布消息";
     var selectedClientId = Model.Request?.ClientId ?? "";
+    var publishApiUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/EventBus/PublishAsync";
 }
 
 <div class="container mt-4">
@@ -89,6 +90,13 @@
                         </div>
 
                         <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <button type="button" class="btn btn-outline-primary me-md-auto" id="curlExampleBtn"
+                                    data-api-url="@publishApiUrl"
+                                    data-sign-url="@Url.Action("GetPublishSign", "EventRegister")"
+                                    data-event-code="@Model.Register.EventCode"
+                                    data-event-name="@Model.Register.EventName">
+                                <i class="bi bi-terminal"></i> 生成 cURL
+                            </button>
                             <a href="Index" class="btn btn-reset me-md-2">
                                 <i class="bi bi-x-circle"></i> 取消
                             </a>
@@ -103,7 +111,10 @@
     </div>
 </div>
 
+<partial name="_PublishCurlModal" />
+
 @section Scripts {
+    <script src="~/js/publish-curl.js" asp-append-version="true"></script>
     <script>
         (function () {
             var dataInput = document.getElementById('eventDataInput');

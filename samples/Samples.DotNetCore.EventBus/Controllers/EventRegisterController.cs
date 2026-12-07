@@ -154,7 +154,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .AnyAsync();
             if (isExists)
             {
-                return await PublishErrorAsync("事件ID已存在，请更换后重试", register, request);
+                return await PublishErrorAsync($"事件ID【{eventId}】已存在，请更换后重试", register, request);
             }
 
             var model = new EventbusPublishMessageRecord
@@ -275,6 +275,47 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 signData,
                 sign,
             });
+        }
+
+        /// <summary>
+        /// 计算发布消息签名（根据发布应用 ClientSecret 与事件数据自动生成）
+        /// </summary>
+        [HttpPost("GetPublishSign")]
+        public async Task<IActionResult> GetPublishSign(string clientId, string eventData)
+        {
+            if (string.IsNullOrWhiteSpace(clientId))
+            {
+                return Json(new { success = false, message = "发布应用不能为空" });
+            }
+            if (string.IsNullOrWhiteSpace(eventData))
+            {
+                return Json(new { success = false, message = "事件数据不能为空" });
+            }
+
+            var application = await _db.Queryable<Applications>()
+                .Where(x => x.ClientId == clientId)
+                .FirstAsync();
+            if (application == null || application.Status != 1)
+            {
+                return Json(new { success = false, message = "发布应用不存在或已禁用" });
+            }
+
+            Dictionary<string, object> dict;
+            try
+            {
+                dict = JsonSerializer.Deserialize<Dictionary<string, object>>(eventData, _signJsonOptions);
+            }
+            catch
+            {
+                return Json(new { success = false, message = "事件数据不是合法的json对象" });
+            }
+            if (dict == null || dict.Count == 0)
+            {
+                return Json(new { success = false, message = "事件数据不是合法的json对象" });
+            }
+
+            var sign = EncryptExtension.GetSignMd5(dict, application.ClientSecret);
+            return Json(new { success = true, sign });
         }
 
         /// <summary>

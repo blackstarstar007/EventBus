@@ -10,7 +10,9 @@ using DotNetCore.EventBus.Infrastructure.Redis;
 using DotNetCore.EventBus.Infrastructure.Dto;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Options;
+using DotNetCore.EventBus.Infrastructure.Encrypt;
 using Microsoft.Extensions.Options;
+using System.Text.Json;
 
 namespace Samples.DotNetCore.EventBus.Controllers
 {
@@ -301,20 +303,49 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 throw new BusOperationException("发布消息内容不能为空");
             }
-            var isExists = await _db.Queryable<EventbusRegisterList>()
+            var register = await _db.Queryable<EventbusRegisterList>()
                .Where(x => x.EventCode == request.EventCode)
-               .AnyAsync();
-            if (!isExists)
+               .FirstAsync();
+            if (register == null)
             {
                 throw new BusOperationException("未注册的事件代码，发布消息失败");
+            }
+            var needValidateSign = _eventbusOptions.ValidateSign || !string.IsNullOrWhiteSpace(request.Sign);
+            if (needValidateSign)
+            {
+                var application = await _db.Queryable<Applications>()
+                    .Where(x => x.ClientId == request.ClientId)
+                    .FirstAsync();
+                if (application == null || application.Status != 1)
+                {
+                    throw new BusOperationException("发布应用不存在或已禁用，无法验证签名");
+                }
+                if (string.IsNullOrWhiteSpace(request.Sign))
+                {
+                    throw new BusOperationException("签名参数不能为空");
+                }
+                ValidatePublishSign(request.EventData, request.Sign, application.ClientSecret);
+            }
+            var eventId = string.IsNullOrWhiteSpace(request.EventId)
+                ? IdGenerateExtension.NewSequentialGuid()
+                : request.EventId.Trim();
+            var isEventIdExists = await _db.Queryable<EventbusPublishMessageRecord>()
+                .Where(x => x.EventId == eventId)
+                .AnyAsync();
+            if (isEventIdExists)
+            {
+                throw new BusOperationException($"事件ID【{eventId}】已存在，请勿重复发布");
             }
             var record = new EventbusPublishMessageRecord()
             {
                 Id = IdGenerateExtension.NewSequentialGuid(),
                 ClientId = request.ClientId,
-                EventId = request.EventId,
+                EventId = eventId,
                 EventCode = request.EventCode,
-                EventName = string.Empty,
+                EventName = string.IsNullOrWhiteSpace(request.EventName)
+                    ? register.EventName
+                    : request.EventName.Trim(),
+                BizNo = request.BizNo?.Trim(),
                 EventData = request.EventData,
                 Status = (int)EventStatusEnums.Unprocessed,
                 CreatedTime = DateTime.Now,
@@ -348,12 +379,14 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .WhereIF(!string.IsNullOrEmpty(request.EventId), x => x.EventId == request.EventId)
                 .WhereIF(!string.IsNullOrEmpty(request.EventName), x => x.EventName == request.EventName)
                 .WhereIF(!string.IsNullOrEmpty(request.ClientId), x => x.ClientId == request.ClientId)
+                .WhereIF(!string.IsNullOrEmpty(request.BizNo), x => x.BizNo == request.BizNo)
                 .WhereIF(request.Status.HasValue, x => x.Status == request.Status)
                 .Select(x => new EventbusPublishMessageRecordResponse()
                 {
                     Id = x.Id,
                     EventName = x.EventName,
                     ClientId = x.ClientId,
+                    BizNo = x.BizNo,
                     // EventData = x.EventData,
                     EventId = x.EventId,
                     Status = x.Status,
@@ -387,6 +420,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     Id = x.Id,
                     EventName = x.EventName,
                     ClientId = x.ClientId,
+                    BizNo = x.BizNo,
                     EventData = x.EventData,
                     EventId = x.EventId,
                     Status = x.Status,
@@ -473,6 +507,31 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 }).FirstAsync();
 
             return result.SetSuccess(data);
+        }
+
+        /// <summary>
+        /// 校验发布消息签名：MD5(事件数据参数按key排序拼接 key=value&amp;... + 应用密钥)
+        /// </summary>
+        private static void ValidatePublishSign(string eventData, string sign, string secret)
+        {
+            Dictionary<string, object> parameters;
+            try
+            {
+                parameters = JsonSerializer.Deserialize<Dictionary<string, object>>(eventData);
+            }
+            catch (JsonException)
+            {
+                throw new BusOperationException("事件数据不是合法的json对象，无法验证签名");
+            }
+            if (parameters == null || parameters.Count == 0)
+            {
+                throw new BusOperationException("事件数据不是合法的json对象，无法验证签名");
+            }
+            var expectedSign = EncryptExtension.GetSignMd5(parameters, secret);
+            if (!string.Equals(expectedSign, sign, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new BusOperationException("签名验证失败，请检查签名参数");
+            }
         }
     }
 }
