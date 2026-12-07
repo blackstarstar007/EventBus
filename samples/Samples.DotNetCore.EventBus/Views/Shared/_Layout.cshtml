@@ -13,6 +13,8 @@
     @{
         var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
         var pageTitle = ViewData["Title"]?.ToString() ?? "概览";
+        var displayName = User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name ?? "管理员";
+        var avatarText = string.IsNullOrEmpty(displayName) ? "A" : displayName.Substring(0, 1).ToUpper();
     }
     <div class="app-shell">
         <aside class="app-sidebar" id="appSidebar">
@@ -65,9 +67,9 @@
 
             <div class="app-sidebar-footer">
                 <div class="app-user">
-                    <span class="app-avatar">A</span>
-                    <div>
-                        <div class="app-user-name">管理员</div>
+                    <span class="app-avatar">@avatarText</span>
+                    <div class="app-user-info">
+                        <div class="app-user-name">@displayName</div>
                         <div class="app-user-role">系统管理员</div>
                     </div>
                 </div>
@@ -85,7 +87,7 @@
                 </div>
                 <div class="app-topbar-actions">
                     <span class="app-env-badge"><span class="dot"></span> 运行环境</span>
-                    <span class="app-avatar app-avatar-sm">A</span>
+                    <span class="app-avatar app-avatar-sm">@avatarText</span>
                 </div>
             </header>
 

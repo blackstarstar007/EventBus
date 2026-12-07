@@ -1,4 +1,8 @@
 using DotNetCore.EventBus;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Samples.DotNetCore.EventBus.Authentication;
+using Samples.DotNetCore.EventBus.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -6,6 +10,22 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddEventBus(builder.Configuration);
+
+// ç™»å½•è®¤è¯é…ç½®
+builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection(AuthOptions.SectionName));
+
+// å¯ç”¨æ ‡å‡† HTTP Basic è®¤è¯ï¼ˆAuthorization: Basic base64(username:password)ï¼‰
+builder.Services.AddAuthentication(BasicAuthenticationHandler.SchemeName)
+    .AddScheme<AuthenticationSchemeOptions, BasicAuthenticationHandler>(
+        BasicAuthenticationHandler.SchemeName, _ => { });
+
+// é»˜è®¤æ‰€æœ‰é¡µé¢éƒ½éœ€è¦ç™»å½•åæ‰èƒ½è®¿é—®
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 
 var app = builder.Build();
 
@@ -17,10 +37,10 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-// 2. ÔÚÓ¦ÓÃÆô¶¯Ç°£¬ÊÖ¶¯´´½¨Ò»¸ö Scope Ö´ĞĞ³õÊ¼»¯
+// 2. ï¿½ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç°ï¿½ï¿½ï¿½Ö¶ï¿½ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ Scope Ö´ï¿½Ğ³ï¿½Ê¼ï¿½ï¿½
 using (var scope = app.Services.CreateScope())
 {
-    // ´Ó Scope ÖĞ»ñÈ¡ Scoped ·şÎñ
+    // ï¿½ï¿½ Scope ï¿½Ğ»ï¿½È¡ Scoped ï¿½ï¿½ï¿½ï¿½
     var init = scope.ServiceProvider.GetRequiredService<MysqlInitialization>();
     await init.InitializeAsync();
 }
@@ -30,6 +50,7 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(

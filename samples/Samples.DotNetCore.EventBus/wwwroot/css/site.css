@@ -176,6 +176,11 @@ body {
     color: #64748b;
 }
 
+.app-user-info {
+    flex: 1;
+    min-width: 0;
+}
+
 .app-main {
     flex: 1;
     min-width: 0;

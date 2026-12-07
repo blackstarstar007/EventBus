@@ -2,6 +2,7 @@
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Models.Enums;
 using DotNetCore.EventBus.Infrastructure.ViewModel;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Samples.DotNetCore.EventBus.Models;
 using SqlSugar;
@@ -177,6 +178,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             return View();
         }
 
+        [AllowAnonymous]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

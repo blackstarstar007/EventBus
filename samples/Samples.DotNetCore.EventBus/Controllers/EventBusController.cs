@@ -1,6 +1,7 @@
 ﻿using DotNetCore.EventBus.Infrastructure.Filter;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Models.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 using DotNetCore.EventBus.Infrastructure.Results;
@@ -16,6 +17,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
     /// <summary>
     /// 事件服务
     /// </summary>
+    [AllowAnonymous]
     [Route("[controller]")]
     public class EventBusController : Controller
     {
