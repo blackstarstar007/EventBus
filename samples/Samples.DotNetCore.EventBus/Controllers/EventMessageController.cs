@@ -379,7 +379,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .SetColumns(x => x.Status == (int)EventStatusEnums.Unprocessed)
                 .SetColumns(x => x.TryCount == (record.TryCount ?? 0) + 1)
                 .SetColumns(x => x.ClaimToken == "")
-                .SetColumns(x => x.ClaimExpireTime == DateTime.Now.AddSeconds(-1))
+                .SetColumns(x => x.ClaimExpireTime == null)
                 .Where(x => x.Id == record.Id)
                 .ExecuteCommandAsync();
             TempData["Success"] = "已重新推送消息，等待订阅应用处理";

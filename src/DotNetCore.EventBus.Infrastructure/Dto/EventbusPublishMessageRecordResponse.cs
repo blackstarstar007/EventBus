@@ -66,6 +66,16 @@ public class EventbusPublishMessageRecordResponse
     public int? TryCount { get; set; } = 0;
 
     /// <summary>
+    /// 消息认领令牌
+    /// </summary>
+    public string ClaimToken { get; set; }
+
+    /// <summary>
+    /// 认领过期时间
+    /// </summary>
+    public DateTime? ClaimExpireTime { get; set; }
+
+    /// <summary>
     /// 对应的订阅消息执行记录数
     /// </summary>
     public int SubscribeRecordCount { get; set; }

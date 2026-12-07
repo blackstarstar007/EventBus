@@ -323,7 +323,7 @@ public class DefaultProcessor : IProcessor
                 .SetColumns(x => x.TryCount == x.TryCount + 1)
                 .SetColumns(x => x.Status == (int)status)
                 .SetColumns(x => x.ClaimToken == "")
-                .SetColumns(x => x.ClaimExpireTime == DateTime.Now.AddSeconds(-1))
+                .SetColumns(x => x.ClaimExpireTime == null)
                 .Where(x => x.EventId == eventId)
                 .ExecuteCommandAsync();
             return result > 0;

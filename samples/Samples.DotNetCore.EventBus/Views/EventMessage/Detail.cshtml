@@ -47,6 +47,34 @@
                 <dt class="col-sm-2">重试次数</dt>
                 <dd class="col-sm-10">@(publish.TryCount ?? 0)</dd>
 
+                <dt class="col-sm-2">认领令牌</dt>
+                <dd class="col-sm-10">
+                    @if (string.IsNullOrEmpty(publish.ClaimToken))
+                    {
+                        <span class="text-muted">-</span>
+                    }
+                    else
+                    {
+                        <code>@publish.ClaimToken</code>
+                    }
+                </dd>
+
+                <dt class="col-sm-2">认领过期时间</dt>
+                <dd class="col-sm-10">
+                    @if (publish.ClaimExpireTime.HasValue)
+                    {
+                        <span>@publish.ClaimExpireTime</span>
+                        @if (publish.ClaimExpireTime.Value > DateTime.Now)
+                        {
+                            <span class="badge bg-warning text-dark ms-2">认领中</span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="text-muted">-</span>
+                    }
+                </dd>
+
                 <dt class="col-sm-2">创建时间</dt>
                 <dd class="col-sm-10">@publish.CreatedTime</dd>
 
