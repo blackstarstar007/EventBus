@@ -71,7 +71,7 @@ namespace GroupOrder.EventBus.Worker.Host
 
         private readonly ILogger<GroupConsumerManager> _logger;
         private readonly IProcessorFacotory _processorFacotory;
-        private readonly IConsumerClient _consumerClient;
+        private readonly IQueueConsumer _consumerClient;
         private readonly ISqlSugarClient _db;
         private readonly CancellationToken _appStopping;
         private readonly SemaphoreSlim _sync = new(1, 1);
@@ -81,7 +81,7 @@ namespace GroupOrder.EventBus.Worker.Host
         public GroupConsumerManager(
             ILogger<GroupConsumerManager> logger,
             IProcessorFacotory processorFacotory,
-            IConsumerClient consumerClient,
+            IQueueConsumer consumerClient,
             ISqlSugarClient db,
             IHostApplicationLifetime lifetime)
         {
@@ -265,7 +265,7 @@ namespace GroupOrder.EventBus.Worker.Host
             {
                 try
                 {
-                    var consumerResults = await _consumerClient.Consume(topics, ct);
+                    var consumerResults = await _consumerClient.Consume(groupCode, topics, ct);
                     if (consumerResults == null || consumerResults.Count == 0)
                     {
                         await Task.Delay(200, ct);
@@ -282,7 +282,7 @@ namespace GroupOrder.EventBus.Worker.Host
                             AddLog(groupCode, processResult ? "INFO" : "WARN",
                                 $"处理事件：{consumerResult.Topic}（{consumerResult.EventId}），结果：{processResult}",
                                 consumerResult.EventId);
-                            await _consumerClient.Commit(ct);
+                            await _consumerClient.Commit(groupCode, consumerResult, ct);
                         }
                         catch (Exception ex)
                         {

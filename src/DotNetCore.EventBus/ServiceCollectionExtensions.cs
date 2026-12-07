@@ -5,6 +5,7 @@ using DotNetCore.EventBus.Infrastructure.Http;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Redis;
 using DotNetCore.EventBus.Infrastructure.Sqlsugar;
+using DotNetCore.EventBus.Redis;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,8 +21,15 @@ namespace DotNetCore.EventBus
         public static IServiceCollection AddEventBus(this IServiceCollection services, IConfiguration configuration)
         {
             services.Configure<EventbusOptions>(configuration.GetSection("EventBus"));
-            // redis
-            services.AddRedis(configuration);
+            // redis：配置了 Redis 连接串才注册真实实现，默认数据库模式可无 Redis 运行
+            if (!string.IsNullOrWhiteSpace(configuration["Redis:ConnectionString"]))
+            {
+                services.AddRedis(configuration);
+            }
+            else
+            {
+                services.AddSingleton<IRedisService, NullRedisService>();
+            }
             // db
             services.AddSqlsugar(configuration);
             // http
@@ -45,14 +53,20 @@ namespace DotNetCore.EventBus
             switch (options.Provider.ToLower())
             {
                 case "redis":
-                    //services.AddRedisEventBus(options); // 扩展方法在 Redis 项目中
+                    if (string.IsNullOrWhiteSpace(configuration["Redis:ConnectionString"]))
+                    {
+                        throw new InvalidOperationException("Redis 队列模式需要配置 Redis:ConnectionString");
+                    }
+                    services.AddSingleton<IQueueProducer, RedisQueueProducer>();
+                    services.AddSingleton<IQueueConsumer, RedisQueueConsumer>();
                     break;
                 case "kafka":
                     //services.AddKafkaEventBus(options); // 扩展方法在 Kafka 项目中
                     break;
                 case "default":
                 default:
-                    services.AddSingleton<IConsumerClient, DefaultConsumerClient>();
+                    services.AddSingleton<IQueueProducer, DefaultQueueProducer>();
+                    services.AddSingleton<IQueueConsumer, DefaultQueueConsumer>();
                     break;
             }
 

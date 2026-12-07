@@ -8,15 +8,15 @@ using SqlSugar;
 
 namespace DotNetCore.EventBus.Default;
 
-public class DefaultConsumerClient : IConsumerClient
+public class DefaultQueueConsumer : IQueueConsumer
 {
     private const int BatchSize = 50;
 
-    private readonly ILogger<DefaultConsumerClient> _logger;
+    private readonly ILogger<DefaultQueueConsumer> _logger;
     private readonly ISqlSugarClient _db;
     private readonly EventbusOptions _options;
 
-    public DefaultConsumerClient(ILogger<DefaultConsumerClient> logger, ISqlSugarClient db, IOptions<EventbusOptions> options)
+    public DefaultQueueConsumer(ILogger<DefaultQueueConsumer> logger, ISqlSugarClient db, IOptions<EventbusOptions> options)
     {
         _logger = logger;
         _db = db;
@@ -27,7 +27,7 @@ public class DefaultConsumerClient : IConsumerClient
     /// 拉取并原子认领消息。
     /// 多实例同时消费时，通过条件更新 claim_token/claim_expire_time 保证同一条消息只会被一个实例认领。
     /// </summary>
-    public async Task<List<ConsumerResult>> Consume(List<string> topics, CancellationToken ct = default)
+    public async Task<List<ConsumerResult>> Consume(string groupCode, List<string> topics, CancellationToken ct = default)
     {
         if (topics == null || topics.Count == 0)
         {
@@ -79,7 +79,7 @@ public class DefaultConsumerClient : IConsumerClient
     /// <summary>
     /// 提交消息处理结果（状态更新由处理器完成，此处无额外操作）
     /// </summary>
-    public Task Commit(CancellationToken ct = default)
+    public Task Commit(string groupCode, ConsumerResult result, CancellationToken ct = default)
     {
         return Task.CompletedTask;
     }

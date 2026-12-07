@@ -1,4 +1,5 @@
-﻿using DotNetCore.EventBus.Infrastructure.Dto;
+﻿using DotNetCore.EventBus.Infrastructure.Abstractions;
+using DotNetCore.EventBus.Infrastructure.Dto;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Models.Enums;
@@ -23,13 +24,15 @@ namespace Samples.DotNetCore.EventBus.Controllers
         // private readonly KafkaProduceClient _kafkaProduceClient;
         private readonly ISqlSugarClient _db;
         private readonly IRedisService _redisService;
+        private readonly IQueueProducer _queueProducer;
 
         public EventMessageController(ILogger<EventMessageController> logger,
             IOptions<EventbusOptions> kafkaOptions,
             // KafkaConsumerClient kafkaConsumerClient,
             // KafkaProduceClient kafkaProduceClient,
             ISqlSugarClient db,
-            IRedisService redisService)
+            IRedisService redisService,
+            IQueueProducer queueProducer)
         {
             _logger = logger;
             _kafkaOptions = kafkaOptions;
@@ -37,6 +40,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             // _kafkaProduceClient = kafkaProduceClient;
             _db = db;
             _redisService = redisService;
+            _queueProducer = queueProducer;
         }
 
         /// <summary>
@@ -166,6 +170,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return await CreateErrorAsync("创建失败", request);
             }
+            await _queueProducer.EnqueueAsync(register.GroupCode, register.EventCode, model.EventId, request.EventData, HttpContext.RequestAborted);
 
             // var topicName = $"{_kafkaOptions.Value.TopicPrefix}_{register.EventName}";
             // var message = new EventBusPublishRequest()
@@ -382,6 +387,14 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .SetColumns(x => x.ClaimExpireTime == null)
                 .Where(x => x.Id == record.Id)
                 .ExecuteCommandAsync();
+
+            var register = await _db.Queryable<EventbusRegisterList>()
+                .Where(x => x.EventCode == record.EventCode)
+                .FirstAsync();
+            if (register != null)
+            {
+                await _queueProducer.EnqueueAsync(register.GroupCode, record.EventCode, record.EventId, record.EventData, HttpContext.RequestAborted);
+            }
             TempData["Success"] = "已重新推送消息，等待订阅应用处理";
             return Redirect("Index");
         }

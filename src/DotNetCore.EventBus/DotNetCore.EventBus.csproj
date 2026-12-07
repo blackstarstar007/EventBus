@@ -7,5 +7,6 @@
   <ItemGroup>
     <ProjectReference Include="..\DotNetCore.EventBus.Infrastructure\DotNetCore.EventBus.Infrastructure.csproj" />
     <ProjectReference Include="..\DotNetCore.EventBus.Default\DotNetCore.EventBus.Default.csproj" />
+    <ProjectReference Include="..\DotNetCore.EventBus.Redis\DotNetCore.EventBus.Redis.csproj" />
   </ItemGroup>
 </Project>

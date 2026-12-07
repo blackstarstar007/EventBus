@@ -1,5 +1,6 @@
 ﻿using System.Text.Encodings.Web;
 using System.Text.Json;
+using DotNetCore.EventBus.Infrastructure.Abstractions;
 using DotNetCore.EventBus.Infrastructure.Dto;
 using DotNetCore.EventBus.Infrastructure.Encrypt;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
@@ -27,13 +28,15 @@ namespace Samples.DotNetCore.EventBus.Controllers
         // private readonly KafkaProduceClient _kafkaProduceClient;
         private readonly ISqlSugarClient _db;
         private readonly IRedisService _redisService;
+        private readonly IQueueProducer _queueProducer;
 
         public EventRegisterController(ILogger<EventRegisterController> logger,
             IOptions<EventbusOptions> kafkaOptions,
             // KafkaConsumerClient kafkaConsumerClient,
             // KafkaProduceClient kafkaProduceClient,
             ISqlSugarClient db,
-            IRedisService redisService)
+            IRedisService redisService,
+            IQueueProducer queueProducer)
         {
             _logger = logger;
             _kafkaOptions = kafkaOptions;
@@ -41,6 +44,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             // _kafkaProduceClient = kafkaProduceClient;
             _db = db;
             _redisService = redisService;
+            _queueProducer = queueProducer;
         }
 
         /// <summary>
@@ -178,6 +182,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return await PublishErrorAsync("发布消息失败", register, request);
             }
+            await _queueProducer.EnqueueAsync(register.GroupCode, register.EventCode, eventId, request.EventData, HttpContext.RequestAborted);
             TempData["Success"] = $"事件【{register.EventName}】消息已发布";
             return RedirectToAction("Index", "EventMessage");
         }

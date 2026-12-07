@@ -11,6 +11,7 @@ using DotNetCore.EventBus.Infrastructure.Dto;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Encrypt;
+using DotNetCore.EventBus.Infrastructure.Abstractions;
 using Microsoft.Extensions.Options;
 using System.Text.Json;
 
@@ -27,18 +28,21 @@ namespace Samples.DotNetCore.EventBus.Controllers
         private readonly ISqlSugarClient _db;
         private readonly IRedisService _redisService;
         private readonly EventbusOptions _eventbusOptions;
+        private readonly IQueueProducer _queueProducer;
 
 
 
         public EventBusController(ILogger<EventBusController> logger,
             ISqlSugarClient db, 
             IRedisService redisService,
-            IOptions<EventbusOptions> eventbusOptions)
+            IOptions<EventbusOptions> eventbusOptions,
+            IQueueProducer queueProducer)
         {
             _logger = logger;
             _db = db; 
             _redisService = redisService;
             _eventbusOptions = eventbusOptions.Value;
+            _queueProducer = queueProducer;
         }
 
         [HttpGet("Index")]
@@ -355,6 +359,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 throw new BusOperationException("发布消息失败，插入数据库失败");
             }
+            await _queueProducer.EnqueueAsync(register.GroupCode, register.EventCode, eventId, request.EventData, HttpContext.RequestAborted);
             // var topicName = $"{_kafkaOptions.Value.TopicPrefix}_{request.EventName}";
             // var kafkaResult = await _kafkaProduceClient.Produce(topicName, request);
             // if (!kafkaResult)
