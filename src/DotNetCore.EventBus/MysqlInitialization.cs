@@ -51,6 +51,7 @@ namespace DotNetCore.EventBus
             EnsureIndex($"{prefix}_eventbus_register_list", "idx_group_code", false, "group_code");
             EnsureIndex($"{prefix}_eventbus_subscribe_list", "idx_event_name", false, "client_id", "event_name");
             EnsureIndex($"{prefix}_eventbus_publish_message_record", "idx_event_name", false, "event_name", "created_time");
+            EnsureIndex($"{prefix}_eventbus_publish_message_record", "idx_consume", false, "status", "event_code", "created_time");
             EnsureIndex($"{prefix}_eventbus_subscribe_message_record", "idx_event_id", false, "event_id", "event_name", "created_time");
             _logger.LogDebug("初始化数据表完成");
 

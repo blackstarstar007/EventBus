@@ -316,16 +316,18 @@ public class DefaultProcessor : IProcessor
     /// </summary>
     /// <param name="eventId"></param>
     /// <returns></returns>
-    public async Task<bool> UpdateEventPublishMessageRecord(string eventId, bool isSuccess)
-    {
-        var status = isSuccess ? EventStatusEnums.Successed : EventStatusEnums.Failed;
-        var result = await _db.CopyNew().Updateable<EventbusPublishMessageRecord>()
-            .SetColumns(x => x.TryCount == x.TryCount + 1)
-            .SetColumns(x => x.Status == (int)status)
-            .Where(x => x.EventId == eventId)
-            .ExecuteCommandAsync();
-        return result > 0;
-    }
+        public async Task<bool> UpdateEventPublishMessageRecord(string eventId, bool isSuccess)
+        {
+            var status = isSuccess ? EventStatusEnums.Successed : EventStatusEnums.Failed;
+            var result = await _db.CopyNew().Updateable<EventbusPublishMessageRecord>()
+                .SetColumns(x => x.TryCount == x.TryCount + 1)
+                .SetColumns(x => x.Status == (int)status)
+                .SetColumns(x => x.ClaimToken == "")
+                .SetColumns(x => x.ClaimExpireTime == DateTime.Now.AddSeconds(-1))
+                .Where(x => x.EventId == eventId)
+                .ExecuteCommandAsync();
+            return result > 0;
+        }
 
     /// <summary>
     /// 修改订阅者执行次数

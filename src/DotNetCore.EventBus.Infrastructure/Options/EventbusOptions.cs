@@ -32,5 +32,10 @@ namespace DotNetCore.EventBus.Infrastructure.Options
         /// 是否开启发布消息签名校验
         /// </summary>
         public bool ValidateSign { get; set; } = false;
+
+        /// <summary>
+        /// 消息认领超时时间（秒），超时后其他实例可重新认领
+        /// </summary>
+        public int ClaimTimeoutSeconds { get; set; } = 120;
     }
 }

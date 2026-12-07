@@ -65,6 +65,18 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         public int? TryCount { get; set; } = 0;
 
         /// <summary>
+        /// 消息认领令牌（多实例消费时用于原子认领）
+        /// </summary>
+        [SugarColumn(ColumnName = "claim_token", IsNullable = true, Length = 50)]
+        public string ClaimToken { get; set; }
+
+        /// <summary>
+        /// 认领过期时间，超时后其他实例可重新认领
+        /// </summary>
+        [SugarColumn(ColumnName = "claim_expire_time", IsNullable = true)]
+        public DateTime? ClaimExpireTime { get; set; }
+
+        /// <summary>
         /// 备注
         /// </summary>
         [SugarColumn(ColumnName = "remark", IsNullable = true, ColumnDataType = "text")]
