@@ -17,7 +17,6 @@ namespace DotNetCore.EventBus.Host;
         {
             service.AddSingleton<IGroupConsumerManager, GroupConsumerManager>();
             service.AddHostedService<MonitorService>();
-            service.AddHostedService<ClaimCleanupService>();
             // service.AddHostedService<MonitorCompensateService>();
             service.AddSingleton<IProcessorFacotory, DefaultProcessorFacotory>();
             service.AddSingleton<IProcessor, DefaultProcessor>();

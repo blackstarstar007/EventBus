@@ -225,7 +225,7 @@ dotnet run --project samples/Samples.DotNetCore.EventBus
 - **运行日志**：分组的启动/停止、消息处理结果、订阅应用执行情况、异常等写入 `eventbus_group_log`，可在「运行日志」页查看（含事件ID高亮与复制）。
 - **耗时统计**：每个订阅应用的回调执行耗时记录在 `eventbus_subscribe_message_record.elapsed_ms`，用于平均耗时与耗时 TOP50 统计（历史无耗时数据的记录不参与统计）。
 - **多实例部署**：
-  - **Default 模式**：多实例可同时消费同一分组，依靠数据库 `claim_token` / `claim_expire_time` 原子认领，同一条消息只会被一个实例处理；过期认领由 `ClaimCleanupService` 定期清理。
+  - **Default 模式**：多实例可同时消费同一分组，依靠数据库 `claim_token` / `claim_expire_time` 原子认领，同一条消息只会被一个实例处理；过期认领可被重新抢占。
   - **Redis 模式**：多实例从同一 Redis 队列通过 `RPOPLPUSH` 竞争领取，同一条消息只会被一个实例领取；处理完成后 `LREM` 确认。
 
 ---
