@@ -36,6 +36,9 @@ namespace DotNetCore.EventBus
         {
             // Dapper.DefaultTypeMap.MatchNamesWithUnderscores = true;
 
+            // 数据库不存在时先创建（连接串里配置的 Database）
+            EnsureDatabase();
+
             _db.CodeFirst.InitTables(
                 typeof(Applications),
                 typeof(EventbusGroup),
@@ -63,6 +66,23 @@ namespace DotNetCore.EventBus
             // var topicName = $"{_eventbusOptions.Value.TopicPrefix}_test";
             // var res = await _kafkaConsumerClient.CreateTopics(new List<string>() { topicName });
             // _logger.LogDebug($"初始化消息topic：【{topicName}】，结果：" + res);
+        }
+
+        /// <summary>
+        /// 确保连接串中的数据库存在，不存在则创建（utf8mb4）
+        /// </summary>
+        private void EnsureDatabase()
+        {
+            try
+            {
+                // SqlSugar 会根据连接串中的 Database 自动 CREATE DATABASE IF NOT EXISTS
+                _db.DbMaintenance.CreateDatabase();
+                _logger.LogDebug("数据库检查/创建完成");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "自动创建数据库失败，请确认数据库已存在或账号具有创建权限");
+            }
         }
 
         private void EnsureIndex(string tableName, string indexName, bool isUnique, params string[] columns)
