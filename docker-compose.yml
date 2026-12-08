@@ -28,16 +28,16 @@ services:
       - TZ=Asia/Shanghai
       # 数据库（EventBus 表结构启动时自动创建，Database 需提前存在，由 MYSQL_DATABASE 创建）
       - "Mysql__ConnectionString=Server=mysql-db;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD};SSL Mode=None;"
-      # Redis（队列模式必填；密码需与 redis 服务一致）
-      - "Redis__ConnectionString=redis:6379,abortConnect=false,password=${REDIS_PASSWORD},defaultDatabase=0"
+      # # Redis（队列模式必填；密码需与 redis 服务一致）
+      # - "Redis__ConnectionString=redis:6379,abortConnect=false,password=${REDIS_PASSWORD},defaultDatabase=0"
       # EventBus 业务配置 ------------------------------------------------------
-      - "EventBus__Provider=${EVENTBUS_PROVIDER:-Redis}"          # Default 或 Redis
-      - "EventBus__Prefix=${EVENTBUS_PREFIX:-net}"                # 表名前缀 + Redis Key 前缀
-      - "EventBus__RetryIntervals=${EVENTBUS_RETRY_INTERVALS:-5,10,30}"  # 重试间隔（分钟），数量即重试次数
-      - "EventBus__ValidateSign=${EVENTBUS_VALIDATE_SIGN:-false}"
+      - "EventBus__Provider=${EVENTBUS_PROVIDER:-Redis}"                  # Default 或 Redis
+      - "EventBus__Prefix=${EVENTBUS_PREFIX:-netcore}"                    # 表名前缀 + Redis Key 前缀
+      - "EventBus__RetryIntervals=${EVENTBUS_RETRY_INTERVALS:-5,10,30}"   # 重试间隔（分钟），数量即重试次数
+      - "EventBus__ValidateSign=${EVENTBUS_VALIDATE_SIGN:-true}"          # 是否校验发布消息签名
       # 后台登录账号（Basic Auth）
       - "EventBus__Username=${EVENTBUS_USERNAME:-admin}"
-      - "EventBus__Password=${EVENTBUS_PASSWORD:-admin123}"
+      - "EventBus__Password=${EVENTBUS_PASSWORD:-admin@123}"
       - "EventBus__DisplayName=${EVENTBUS_DISPLAY_NAME:-管理员}"
       # 日志
       - "Logging__LogLevel__Default=${LOG_LEVEL:-Information}"
