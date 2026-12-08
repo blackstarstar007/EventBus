@@ -28,9 +28,8 @@
 | 运行时 | .NET 8 / ASP.NET Core MVC / BackgroundService |
 | ORM / 数据库 | SqlSugarCore、MySQL（Dapper 辅助） |
 | 缓存 / 队列 | Redis（StackExchange.Redis，支持 Redis 队列模式） |
-| HTTP | Flurl.Http（回调投递） |
+| HTTP | Flurl.Http |
 | 序列化 | System.Text.Json |
-| 其他 | FluentValidation、Prometheus、Autofac/AspectCore、Snowflake/ShortId |
 
 > 当前内置可用消费者：**Default（数据库队列，原子认领）** 与 **Redis（Redis 队列，数据库 + Redis 双写）**。`DotNetCore.EventBus.Kafka`、`DotNetCore.EventBus.Dashboard` 仍为占位工程。
 
