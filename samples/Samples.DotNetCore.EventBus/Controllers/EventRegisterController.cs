@@ -345,7 +345,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             }
             if (string.IsNullOrEmpty(request.GroupCode))
             {
-                ViewData["Error"] = "请选择队列列表";
+                ViewData["Error"] = "请选择事件分组";
                 return await Create();
             }
             var group = await _db.Queryable<EventbusGroup>()
@@ -353,7 +353,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .FirstAsync();
             if (group == null)
             {
-                ViewData["Error"] = "队列列表不存在";
+                ViewData["Error"] = "事件分组不存在";
                 return await Create();
             }
             var isExists = await _db.Queryable<EventbusRegisterList>()
@@ -450,7 +450,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             }
             if (string.IsNullOrEmpty(request.GroupCode))
             {
-                ViewData["Error"] = "请选择队列列表";
+                ViewData["Error"] = "请选择事件分组";
                 return View(model);
             }
             var group = await _db.Queryable<EventbusGroup>()
@@ -458,7 +458,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .FirstAsync();
             if (group == null)
             {
-                ViewData["Error"] = "队列列表不存在";
+                ViewData["Error"] = "事件分组不存在";
                 return View(model);
             }
             var isExists = await _db.Queryable<EventbusRegisterList>()

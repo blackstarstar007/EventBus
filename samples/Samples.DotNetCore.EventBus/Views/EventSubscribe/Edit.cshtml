@@ -27,11 +27,11 @@
                             <div class="alert alert-danger">@ViewData["Error"]</div>
                         }
 
-                        <!-- 逐级选择：队列列表 -> 注册事件 -->
+                        <!-- 逐级选择：事件分组 -> 注册事件 -->
                         <div class="mb-3">
-                            <label class="form-label">队列列表</label>
+                            <label class="form-label">事件分组</label>
                             <select class="form-select" id="GroupCode" name="GroupCode">
-                                <option value="">请选择队列列表</option>
+                                <option value="">请选择事件分组</option>
                                 @foreach (var group in groups)
                                 {
                                     <option value="@group.GroupCode" selected="@(selectedGroupCode == group.GroupCode)">
@@ -44,7 +44,7 @@
                         <div class="mb-3">
                             <label class="form-label">注册事件</label>
                             <select class="form-select" id="EventSelect" disabled>
-                                <option value="">请先选择队列列表</option>
+                                <option value="">请先选择事件分组</option>
                             </select>
                             <small class="form-text text-muted">
                                 事件编码和事件名称从所选分组下的注册事件自动带入
@@ -181,7 +181,7 @@
                 eventSelect.innerHTML = '';
                 var placeholder = document.createElement('option');
                 placeholder.value = '';
-                placeholder.textContent = groupCode ? '请选择注册事件' : '请先选择队列列表';
+                placeholder.textContent = groupCode ? '请选择注册事件' : '请先选择事件分组';
                 eventSelect.appendChild(placeholder);
                 eventSelect.disabled = !groupCode;
                 clearSelection();

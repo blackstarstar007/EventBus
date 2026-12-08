@@ -50,7 +50,7 @@ namespace DotNetCore.EventBus.Infrastructure.Dto
         public bool IsRunning { get; set; }
 
         /// <summary>
-        /// 是否内置队列列表（内置分组不允许删除）
+        /// 是否内置事件分组（内置分组不允许删除）
         /// </summary>
         public bool IsBuiltIn { get; set; }
     }

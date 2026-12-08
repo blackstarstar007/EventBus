@@ -23,11 +23,11 @@
                             <div class="alert alert-danger">@ViewData["Error"]</div>
                         }
 
-                        <!-- 队列列表 -->
+                        <!-- 事件分组 -->
                         <div class="mb-3">
-                            <label class="form-label">队列列表</label>
+                            <label class="form-label">事件分组</label>
                             <select class="form-select" name="GroupCode" required>
-                                <option value="">请选择队列列表</option>
+                                <option value="">请选择事件分组</option>
                                 @foreach (var group in (List<DotNetCore.EventBus.Infrastructure.Models.EventbusGroup>)ViewBag.Groups)
                                 {
                                     <option value="@group.GroupCode" selected="@(selectedGroupCode == group.GroupCode)">
@@ -36,7 +36,7 @@
                                 }
                             </select>
                             <small class="form-text text-muted">
-                                如需新增分组，请前往 <a href="/EventGroup/Create">队列列表</a> 页面
+                                如需新增分组，请前往 <a href="/EventGroup/Create">事件分组</a> 页面
                             </small>
                         </div>
 

@@ -17,7 +17,7 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         public string Id { get; set; }
 
         /// <summary>
-        /// 队列列表
+        /// 事件分组
         /// </summary>
         [SugarColumn(ColumnName = "group_code", IsNullable = true, Length = 50)]
         public string GroupCode { get; set; }

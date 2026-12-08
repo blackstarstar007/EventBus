@@ -75,7 +75,7 @@ namespace DotNetCore.EventBus
         }
 
         /// <summary>
-        /// 确保内置默认队列列表存在且标记为不可删除
+        /// 确保内置默认事件分组存在且标记为不可删除
         /// </summary>
         private async Task EnsureDefaultGroupAsync()
         {
@@ -95,9 +95,9 @@ namespace DotNetCore.EventBus
                     CreatedBy = "system",
                     CreatedName = "system",
                     CreatedTime = DateTime.Now,
-                    Remark = "系统内置队列列表，不可删除",
+                    Remark = "系统内置事件分组，不可删除",
                 }).ExecuteCommandAsync();
-                _logger.LogInformation("已创建内置队列列表：default（默认）");
+                _logger.LogInformation("已创建内置事件分组：default（默认）");
             }
             else if (group.IsBuiltIn != true)
             {
@@ -105,7 +105,7 @@ namespace DotNetCore.EventBus
                     .SetColumns(x => x.IsBuiltIn == true)
                     .Where(x=>x.Id == group.Id)
                     .ExecuteCommandAsync();
-                _logger.LogInformation("已将队列列表 default 标记为内置");
+                _logger.LogInformation("已将事件分组 default 标记为内置");
             }
         }
     }

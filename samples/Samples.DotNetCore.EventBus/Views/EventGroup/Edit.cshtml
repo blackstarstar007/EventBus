@@ -1,6 +1,6 @@
 @model DotNetCore.EventBus.Infrastructure.Models.EventbusGroup
 @{
-    ViewData["Title"] = "编辑队列列表";
+    ViewData["Title"] = "编辑事件分组";
 }
 
 <div class="container mt-4">
@@ -21,29 +21,29 @@
                             <div class="alert alert-danger">@ViewData["Error"]</div>
                         }
 
-                        <!-- 队列编码 -->
+                        <!-- 事件分组编码 -->
                         <div class="mb-3">
-                            <label class="form-label">队列编码</label>
+                            <label class="form-label">事件分组编码</label>
                             @if (Model.IsBuiltIn == true)
                             {
                                 <input class="form-control" value="@Model.GroupCode" disabled />
                                 <input type="hidden" name="GroupCode" value="@Model.GroupCode" />
-                                <div class="form-text">内置队列列表的编码不允许修改</div>
+                                <div class="form-text">内置事件分组的编码不允许修改</div>
                             }
                             else
                             {
                                 <input class="form-control" name="GroupCode"
                                        value="@Model.GroupCode"
-                                       placeholder="请输入队列编码，如：ORDER_EVENT" />
+                                       placeholder="请输入事件分组编码，如：ORDER_EVENT" />
                             }
                         </div>
 
-                        <!-- 队列名称 -->
+                        <!-- 事件分组名称 -->
                         <div class="mb-3">
-                            <label class="form-label">队列名称</label>
+                            <label class="form-label">事件分组名称</label>
                             <input class="form-control" name="GroupName"
                                    value="@Model.GroupName"
-                                   placeholder="请输入队列名称" />
+                                   placeholder="请输入事件分组名称" />
                         </div>
 
                         <!-- 排序字段 -->

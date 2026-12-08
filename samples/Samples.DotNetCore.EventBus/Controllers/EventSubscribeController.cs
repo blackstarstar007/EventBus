@@ -80,7 +80,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
 
         /// <summary>
-        /// 根据队列列表获取可订阅的注册事件
+        /// 根据事件分组获取可订阅的注册事件
         /// </summary>
         [HttpGet("GetRegisterEvents")]
         public async Task<IActionResult> GetRegisterEvents(string groupCode)
@@ -116,7 +116,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             var isValidToken = request.IsValidToken ?? true;
             if (string.IsNullOrEmpty(request.GroupCode))
             {
-                ViewData["Error"] = "请选择队列列表";
+                ViewData["Error"] = "请选择事件分组";
                 return View();
             }
             if (string.IsNullOrEmpty(request.EventCode) || string.IsNullOrEmpty(request.EventName))
@@ -239,7 +239,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             var isValidToken = request.IsValidToken ?? true;
             if (string.IsNullOrEmpty(request.GroupCode))
             {
-                return await EditErrorAsync("请选择队列列表", model, request);
+                return await EditErrorAsync("请选择事件分组", model, request);
             }
             if (string.IsNullOrEmpty(request.EventCode) || string.IsNullOrEmpty(request.EventName))
             {

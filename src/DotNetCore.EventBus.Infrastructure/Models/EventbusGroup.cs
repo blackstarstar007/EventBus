@@ -3,7 +3,7 @@
 namespace DotNetCore.EventBus.Infrastructure.Models
 {
     ///<summary>
-    /// 队列列表
+    /// 事件分组
     ///</summary>
     [SugarTable("eventbus_group")]
     [SugarIndex("idx_group_code", nameof(GroupCode), OrderByType.Asc, true)]
@@ -58,7 +58,7 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         public bool? IsRunning { get; set; }
 
         /// <summary>
-        /// 是否内置队列列表（内置分组不允许删除，编码不允许修改）
+        /// 是否内置事件分组（内置分组不允许删除，编码不允许修改）
         /// </summary>
         [SugarColumn(ColumnName = "is_built_in", IsNullable = true)]
         public bool? IsBuiltIn { get; set; }

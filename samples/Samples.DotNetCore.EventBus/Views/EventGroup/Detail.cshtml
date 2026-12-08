@@ -1,6 +1,6 @@
 @model DotNetCore.EventBus.Infrastructure.Models.EventbusGroup
 @{
-    ViewData["Title"] = "队列列表详情";
+    ViewData["Title"] = "事件分组详情";
 }
 
 <div class="container mt-4">
@@ -18,7 +18,7 @@
                         <dt class="col-sm-4">主键编号</dt>
                         <dd class="col-sm-8">@Model.Id</dd>
 
-                        <dt class="col-sm-4">分组编码</dt>
+                        <dt class="col-sm-4">事件分组编码</dt>
                         <dd class="col-sm-8">
                             <span class="badge bg-info">@Model.GroupCode</span>
                             @if (Model.IsBuiltIn == true)
@@ -27,7 +27,7 @@
                             }
                         </dd>
 
-                        <dt class="col-sm-4">分组名称</dt>
+                        <dt class="col-sm-4">事件分组名称</dt>
                         <dd class="col-sm-8">@Model.GroupName</dd>
 
                         <dt class="col-sm-4">排序</dt>
