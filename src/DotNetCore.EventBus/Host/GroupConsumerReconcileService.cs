@@ -6,19 +6,19 @@ using SqlSugar;
 namespace GroupOrder.EventBus.Worker.Host
 {
     /// <summary>
-    /// 事件总线消费者服务：分组消费改为手动启动，
+    /// 分组消费对账服务：分组消费为手动启动，
     /// 此处只对“正在运行”的分组做对账，保证分组/订阅事件变化时能动态重启。
     /// </summary>
-    public class MonitorService : BackgroundService
+    public class GroupConsumerReconcileService : BackgroundService
     {
         private readonly TimeSpan _refreshInterval = TimeSpan.FromSeconds(10); // 分组刷新间隔，可配置
-        private readonly ILogger<MonitorService> _logger;
+        private readonly ILogger<GroupConsumerReconcileService> _logger;
         private readonly ISqlSugarClient _db;
         private readonly IGroupConsumerManager _groupConsumerManager;
         private const string _serviceDesc = "【事件总线消费者服务】";
 
-        public MonitorService(
-            ILogger<MonitorService> logger,
+        public GroupConsumerReconcileService(
+            ILogger<GroupConsumerReconcileService> logger,
             ISqlSugarClient db,
             IGroupConsumerManager groupConsumerManager)
         {

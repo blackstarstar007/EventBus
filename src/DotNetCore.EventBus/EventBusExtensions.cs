@@ -39,7 +39,7 @@ namespace DotNetCore.EventBus
             // 初始化
             services.AddSingleton<MysqlInitialization>();
             // 监听消息
-            services.AddMonitorService();
+            services.AddEventBusHostServices();
 
             // 必须将发布者和消费者注册为单例或作用域（视具体实现而定）
             switch (provider.ToLowerInvariant())

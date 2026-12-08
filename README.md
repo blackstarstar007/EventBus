@@ -42,7 +42,7 @@
 EventBus
 ├─ src
 │  ├─ DotNetCore.EventBus                  # 核心：Host、消费者调度、处理器、表初始化、DI 扩展
-│  │  ├─ Host/MonitorService.cs            # 分组消费对账（按落库状态运行/停止）
+│  │  ├─ Host/GroupConsumerReconcileService.cs # 分组消费对账（按落库状态运行/停止）
 │  │  ├─ Host/GroupConsumerManager.cs      # 分组消费任务管理、运行状态、日志入库
 │  │  ├─ Host/Processor/DefaultProcessor.cs# 调用订阅方回调、鉴权/加签、写消费记录
 │  │  ├─ MysqlInitialization.cs            # CodeFirst 初始化表结构
