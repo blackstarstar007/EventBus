@@ -118,7 +118,7 @@ EventBus
 
 - .NET 8 SDK
 - MySQL 8.x
-- Redis（可选）：默认数据库模式可不配置；使用 `Provider=Redis` 时必填（同时用于 Token 缓存）
+- Redis（可选）：默认数据库模式可不配置；使用 `Provider=Redis` 时必填
 
 ### 2. 配置
 
@@ -203,7 +203,7 @@ docker compose down
 
 | 环境变量 | 说明 |
 | --- | --- |
-| `EVENTBUS_PROVIDER` | 队列模式：`Redis`（默认，Redis 队列）或 `Default`（数据库队列） |
+| `EVENTBUS_PROVIDER` | 队列模式：`Default`（默认数据库模式）或 `Redis`（Redis模式） |
 | `EVENTBUS_PREFIX` | 表名前缀，同时作为 Redis Key 前缀 |
 | `EVENTBUS_RETRY_INTERVALS` | 重试间隔（分钟，逗号分隔），数量即重试次数 |
 | `MYSQL_*` | MySQL 数据库、账号密码（表结构由程序启动时自动创建） |
