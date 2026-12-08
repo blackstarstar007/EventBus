@@ -5,14 +5,13 @@
     var applications = (List<DotNetCore.EventBus.Infrastructure.Models.Applications>)ViewBag.Applications;
     var selectedGroupCode = hasForm ? Context.Request.Form["GroupCode"].ToString() : "";
     var eventCode = hasForm ? Context.Request.Form["EventCode"].ToString() : "";
-    var clientType = hasForm ? Context.Request.Form["ClientType"].ToString() : "1";
     var clientId = hasForm ? Context.Request.Form["ClientId"].ToString() : "";
-    var authType = hasForm ? Context.Request.Form["AuthType"].ToString() : "0";
+    var authType = hasForm ? Context.Request.Form["AuthType"].ToString() : "1";
     var tokenUrl = hasForm ? Context.Request.Form["TokenUrl"].ToString() : "";
     var apiUrl = hasForm ? Context.Request.Form["ApiUrl"].ToString() : "";
     var tokenCacheDuration = hasForm ? Context.Request.Form["TokenCacheDuration"].ToString() : "86400";
     var apiTimeout = hasForm ? Context.Request.Form["ApiTimeout"].ToString() : "3000";
-    var isValidToken = hasForm ? Context.Request.Form["IsValidToken"].ToString() : "true";
+    var isValidToken = hasForm ? Context.Request.Form["IsValidToken"].ToString() : "false";
     var remark = hasForm ? Context.Request.Form["Remark"].ToString() : "";
 }
 
@@ -59,33 +58,24 @@
                             <input type="hidden" id="EventName" name="EventName" />
                         </div>
 
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">应用类别</label>
-                                <select class="form-select" name="ClientType">
-                                    <option value="0" selected="@(clientType == "0")">内部应用</option>
-                                    <option value="1" selected="@(clientType == "1")">外部应用</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">应用ID</label>
-                                <select class="form-select" name="ClientId">
-                                    <option value="">请选择应用</option>
-                                    @foreach (var app in applications)
-                                    {
-                                        <option value="@app.ClientId" selected="@(clientId == app.ClientId)">
-                                            @app.ClientId@(app.Status == 1 ? "" : "（已禁用）")
-                                        </option>
-                                    }
-                                </select>
-                                <small class="form-text text-muted">应用信息来自应用管理，密钥从所选应用读取</small>
-                            </div>
+                        <div class="mb-3">
+                            <label class="form-label">应用ID</label>
+                            <select class="form-select" name="ClientId">
+                                <option value="">请选择应用</option>
+                                @foreach (var app in applications)
+                                {
+                                    <option value="@app.ClientId" selected="@(clientId == app.ClientId)">
+                                        @app.ClientId@(app.Status == 1 ? "" : "（已禁用）")
+                                    </option>
+                                }
+                            </select>
+                            <small class="form-text text-muted">应用信息来自应用管理，密钥从所选应用读取</small>
                         </div>
 
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">认证方式</label>
-                                <select class="form-select" name="AuthType">
+                                <select class="form-select" id="AuthType" name="AuthType">
                                     <option value="0" selected="@(authType == "0")">OAuth2</option>
                                     <option value="1" selected="@(authType == "1")">SignMd5</option>
                                 </select>
@@ -93,31 +83,31 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label">回调api地址</label>
+                            <label class="form-label">订阅api地址</label>
                             <input class="form-control" name="ApiUrl" value="@apiUrl"
                                    placeholder="如：https://example.com/api/event" />
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label">获取token地址</label>
+                        <div class="mb-3" id="tokenUrlField">
+                            <label class="form-label">订阅token地址</label>
                             <input class="form-control" name="TokenUrl" value="@tokenUrl"
                                    placeholder="验证token时必填" />
                         </div>
 
                         <div class="row">
                             <div class="col-md-4 mb-3">
-                                <label class="form-label">token缓存时间（秒）</label>
-                                <input type="number" class="form-control" name="TokenCacheDuration"
-                                       value="@tokenCacheDuration" />
-                            </div>
-                            <div class="col-md-4 mb-3">
                                 <label class="form-label">请求超时（秒）</label>
                                 <input type="number" class="form-control" name="ApiTimeout"
                                        value="@apiTimeout" />
                             </div>
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-4 mb-3" id="tokenCacheField">
+                                <label class="form-label">token缓存时间（秒）</label>
+                                <input type="number" class="form-control" name="TokenCacheDuration"
+                                       value="@tokenCacheDuration" />
+                            </div>
+                            <div class="col-md-4 mb-3" id="isValidTokenField">
                                 <label class="form-label">是否验证token</label>
-                                <select class="form-select" name="IsValidToken">
+                                <select class="form-select" id="IsValidToken" name="IsValidToken">
                                     <option value="true" selected="@(isValidToken == "true")">是</option>
                                     <option value="false" selected="@(isValidToken == "false")">否</option>
                                 </select>
@@ -150,6 +140,37 @@
     }
     <script>
         (function () {
+            // 仅 OAuth2 认证方式展示 token 相关配置；默认签名方式隐藏
+            var authSelect = document.getElementById('AuthType');
+            var isValidTokenSelect = document.getElementById('IsValidToken');
+            var tokenFields = [
+                document.getElementById('tokenUrlField'),
+                document.getElementById('tokenCacheField'),
+                document.getElementById('isValidTokenField')
+            ];
+            var lastAuthType = authSelect ? authSelect.value : '';
+
+            function toggleAuthFields() {
+                var isOAuth = authSelect && authSelect.value === '0';
+                tokenFields.forEach(function (field) {
+                    if (!field) return;
+                    field.style.display = isOAuth ? '' : 'none';
+                    field.querySelectorAll('input, select').forEach(function (el) {
+                        el.disabled = !isOAuth;
+                    });
+                });
+                // 从签名切换到 OAuth2 时，验证token 默认选“是”
+                if (isOAuth && lastAuthType !== '0' && isValidTokenSelect) {
+                    isValidTokenSelect.value = 'true';
+                }
+                lastAuthType = authSelect ? authSelect.value : '';
+            }
+
+            if (authSelect) {
+                authSelect.addEventListener('change', toggleAuthFields);
+                toggleAuthFields();
+            }
+
             var groupSelect = document.getElementById('GroupCode');
             var eventSelect = document.getElementById('EventSelect');
             var codeInput = document.getElementById('EventCode');

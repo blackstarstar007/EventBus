@@ -1,6 +1,8 @@
 ﻿using DotNetCore.EventBus.Infrastructure.Dto;
+using DotNetCore.EventBus.Infrastructure.Enums;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Models;
+using DotNetCore.EventBus.Infrastructure.Models.Enums;
 using DotNetCore.EventBus.Infrastructure.Options;
 using ICacheService = DotNetCore.EventBus.Infrastructure.Cache.ICacheService;
 using DotNetCore.EventBus.Infrastructure.ViewModel;
@@ -113,7 +115,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         {
             await LoadGroupsAsync(request.GroupCode);
             await LoadApplicationsAsync(request.ClientId);
-            var isValidToken = request.IsValidToken ?? true;
+            var isValidToken = request.IsValidToken ?? false;
             if (string.IsNullOrEmpty(request.GroupCode))
             {
                 ViewData["Error"] = "请选择事件分组";
@@ -147,12 +149,12 @@ namespace Samples.DotNetCore.EventBus.Controllers
             }
             if (string.IsNullOrEmpty(request.ApiUrl))
             {
-                ViewData["Error"] = "回调api地址不能为空";
+                ViewData["Error"] = "订阅api地址不能为空";
                 return View();
             }
             if (isValidToken && string.IsNullOrEmpty(request.TokenUrl))
             {
-                ViewData["Error"] = "获取token地址不能为空";
+                ViewData["Error"] = "订阅token地址不能为空";
                 return View();
             }
             var isExists = await _db.Queryable<EventbusSubscribeList>()
@@ -169,9 +171,11 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 Id = IdGenerateExtension.NewSequentialGuid(),
                 EventCode = register.EventCode,
                 EventName = register.EventName,
-                ClientType = request.ClientType ?? 1,
+                // 订阅应用固定为外部应用，由订阅方回调地址接收事件
+                ClientType = (int)ClientTypeEnums.External,
                 ClientId = request.ClientId,
-                AuthType = request.AuthType ?? 0,
+                // 认证方式默认签名
+                AuthType = request.AuthType ?? (int)EventbusAuthType.SignMd5,
                 TokenUrl = request.TokenUrl?.Trim(),
                 ApiUrl = request.ApiUrl?.Trim(),
                 TokenCacheDuration = request.TokenCacheDuration ?? 86400M,

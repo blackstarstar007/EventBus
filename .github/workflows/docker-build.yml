@@ -27,7 +27,9 @@ jobs:
         username: ${{ secrets.REGISTRY_USERNAME }}
         password: ${{ secrets.REGISTRY_PASSWORD }}
 
+    # 仅 main 分支执行构建并推送，其它分支跳过该步骤
     - name: Build and push
+      if: github.ref == 'refs/heads/main'
       uses: docker/build-push-action@v6
       with:
         context: ./

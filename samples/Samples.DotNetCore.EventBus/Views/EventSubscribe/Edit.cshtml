@@ -79,7 +79,7 @@
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">认证方式</label>
-                                <select class="form-select" name="AuthType">
+                                <select class="form-select" id="AuthType" name="AuthType">
                                     <option value="0" selected="@(Model.AuthType == 0)">OAuth2</option>
                                     <option value="1" selected="@(Model.AuthType == 1)">SignMd5</option>
                                 </select>
@@ -91,13 +91,13 @@
                             <input class="form-control" name="ApiUrl" value="@Model.ApiUrl" />
                         </div>
 
-                        <div class="mb-3">
+                        <div class="mb-3" id="tokenUrlField">
                             <label class="form-label">获取token地址</label>
                             <input class="form-control" name="TokenUrl" value="@Model.TokenUrl" />
                         </div>
 
                         <div class="row">
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-4 mb-3" id="tokenCacheField">
                                 <label class="form-label">token缓存时间（秒）</label>
                                 <input type="number" class="form-control" name="TokenCacheDuration"
                                        value="@Model.TokenCacheDuration" />
@@ -107,9 +107,9 @@
                                 <input type="number" class="form-control" name="ApiTimeout"
                                        value="@Model.ApiTimeout" />
                             </div>
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-4 mb-3" id="isValidTokenField">
                                 <label class="form-label">是否验证token</label>
-                                <select class="form-select" name="IsValidToken">
+                                <select class="form-select" id="IsValidToken" name="IsValidToken">
                                     <option value="true" selected="@(Model.IsValidToken == true)">是</option>
                                     <option value="false" selected="@(Model.IsValidToken == false)">否</option>
                                 </select>
@@ -142,6 +142,37 @@
     }
     <script>
         (function () {
+            // 仅 OAuth2 认证方式展示 token 相关配置
+            var authSelect = document.getElementById('AuthType');
+            var isValidTokenSelect = document.getElementById('IsValidToken');
+            var tokenFields = [
+                document.getElementById('tokenUrlField'),
+                document.getElementById('tokenCacheField'),
+                document.getElementById('isValidTokenField')
+            ];
+            var lastAuthType = authSelect ? authSelect.value : '';
+
+            function toggleAuthFields() {
+                var isOAuth = authSelect && authSelect.value === '0';
+                tokenFields.forEach(function (field) {
+                    if (!field) return;
+                    field.style.display = isOAuth ? '' : 'none';
+                    field.querySelectorAll('input, select').forEach(function (el) {
+                        el.disabled = !isOAuth;
+                    });
+                });
+                // 从签名切换到 OAuth2 时，验证token 默认选“是”
+                if (isOAuth && lastAuthType !== '0' && isValidTokenSelect) {
+                    isValidTokenSelect.value = 'true';
+                }
+                lastAuthType = authSelect ? authSelect.value : '';
+            }
+
+            if (authSelect) {
+                authSelect.addEventListener('change', toggleAuthFields);
+                toggleAuthFields();
+            }
+
             var groupSelect = document.getElementById('GroupCode');
             var eventSelect = document.getElementById('EventSelect');
             var codeInput = document.getElementById('EventCode');

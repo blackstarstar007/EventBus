@@ -53,9 +53,9 @@ namespace DotNetCore.EventBus.Infrastructure.Dto
         public int? ApiTimeout { get; set; } = 3000;
 
         /// <summary>
-        /// 是否验证token
+        /// 是否验证token，默认不验证
         /// </summary>
-        public bool? IsValidToken { get; set; } = true;
+        public bool? IsValidToken { get; set; } = false;
 
         /// <summary>
         /// 备注
