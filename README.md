@@ -191,21 +191,21 @@ dotnet run --project samples/Samples.DotNetCore.EventBus
 cp .env.example .env
 
 # 2. 一键启动
-docker compose up -d
+sudo docker compose up -d
 
 # 3. 查看日志 / 停止
-docker compose logs -f eventbus-api
-docker compose down
+sudo docker compose logs -f eventbus-api
+sudo docker compose down
 
 # 4. 更新镜像
-docker compose pull eventbus-api
+sudo docker compose pull eventbus-api
 
 # 5. 用新镜像重建并重启该服务
-docker compose up -d --force-recreate eventbus-api
+sudo docker compose up -d --force-recreate eventbus-api
 
 # 6. 验证：查看容器状态与启动日志
-docker compose ps
-docker compose logs -f --tail=100 eventbus-api
+sudo docker compose ps
+sudo docker compose logs -f --tail=100 eventbus-api
 ```
 
 默认访问 `http://localhost:8080`（端口由 `EVENTBUS_PORT` 控制），登录账号见 `EVENTBUS_USERNAME` / `EVENTBUS_PASSWORD`。

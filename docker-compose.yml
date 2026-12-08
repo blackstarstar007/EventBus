@@ -41,7 +41,7 @@ services:
       - "EventBus__DisplayName=${EVENTBUS_DISPLAY_NAME:-管理员}"
       # 日志
       - "Logging__LogLevel__Default=${LOG_LEVEL:-Information}"
-      - "Logging__LogLevel__Microsoft=${LOG_LEVEL_MICROSOFT:-Warning}"
+      - "Logging__LogLevel__Microsoft=${LOG_LEVEL_MICROSOFT:-Information}"
     volumes:
       - eventbus-logs:/app/logs
     depends_on:
