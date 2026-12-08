@@ -2,7 +2,11 @@
 
 一个基于 **ASP.NET Core + SqlSugar(MySQL)** 的事件总线（Event Bus）实现，提供事件的注册、订阅、发布、消费以及一套可视化的管理后台。
 
-核心思路：**分组（Group）→ 事件注册（Register）→ 事件订阅（Subscribe）→ 发布消息（Publish）→ 分应用消费（Consume）**。消息消费支持手动启动/停止、运行状态落库、运行日志入库，并可在后台页面查看统计与运行情况。
+核心思路：**分组（Group）→ 事件注册（Register）→ 事件订阅（Subscribe）→ 发布消息（Publish）→ 分组并行消费（Consume）**。消息消费支持手动启动/停止、运行状态落库、运行日志入库，并可在后台页面查看统计与运行情况。
+
+## 架构图
+
+![EventBus 架构图](docs/eventbus-architecture.png)
 
 ---
 
@@ -191,21 +195,21 @@ dotnet run --project samples/Samples.DotNetCore.EventBus
 cp .env.example .env
 
 # 2. 一键启动
-docker compose up -d
+sudo docker compose up -d
 
 # 3. 查看日志 / 停止
-docker compose logs -f eventbus-api
-docker compose down
+sudo docker compose logs -f eventbus-api
+sudo docker compose down
 
 # 4. 更新镜像
-docker compose pull eventbus-api
+sudo docker compose pull eventbus-api
 
 # 5. 用新镜像重建并重启该服务
-docker compose up -d --force-recreate eventbus-api
+sudo docker compose up -d --force-recreate eventbus-api
 
 # 6. 验证：查看容器状态与启动日志
-docker compose ps
-docker compose logs -f --tail=100 eventbus-api
+sudo docker compose ps
+sudo docker compose logs -f --tail=100 eventbus-api
 ```
 
 默认访问 `http://localhost:8080`（端口由 `EVENTBUS_PORT` 控制），登录账号见 `EVENTBUS_USERNAME` / `EVENTBUS_PASSWORD`。
