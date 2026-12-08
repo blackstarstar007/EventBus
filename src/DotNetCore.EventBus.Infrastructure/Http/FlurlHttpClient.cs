@@ -1,25 +1,25 @@
-using DotNetCore.EventBus.Infrastructure.Options;
-using DotNetCore.EventBus.Infrastructure.Redis;
+using System.Net.Http;
 using Flurl.Http;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Newtonsoft.Json.Linq;
 using System.Text;
+
 namespace DotNetCore.EventBus.Infrastructure.Http;
 
 public class FlurlHttpClient
-{ 
+{
     private readonly ILogger<FlurlHttpClient> _logger;
-    private readonly IFlurlClient _flurlClient;
+    private readonly IHttpClientFactory _httpClientFactory;
 
     /// <summary>
     /// 构造函数
     /// </summary>
     /// <param name="logger"></param>
+    /// <param name="httpClientFactory"></param>
     public FlurlHttpClient(ILogger<FlurlHttpClient> logger, IHttpClientFactory httpClientFactory)
     {
         _logger = logger;
-        _flurlClient = new FlurlClient(httpClientFactory.CreateClient());
+        _httpClientFactory = httpClientFactory;
     }
 
     /// <summary>
@@ -29,7 +29,9 @@ public class FlurlHttpClient
     /// <returns></returns>
     public async Task<string> GetToken(string url, string clientId, string clientSecret, TimeSpan? expiry = null)
     {
-        var result = await _flurlClient.Request(url)
+        // 每次请求从 IHttpClientFactory 取 HttpClient，交由工厂管理连接池/Handler 生命周期
+        using var client = new FlurlClient(_httpClientFactory.CreateClient());
+        var result = await client.Request(url)
             .WithHeader("content-type", "application/x-www-form-urlencoded")
             .PostUrlEncodedAsync(new
             {
@@ -52,26 +54,35 @@ public class FlurlHttpClient
     /// <param name="headers"></param>
     /// <param name="timeout">超时时间（单位：秒）</param>
     /// <returns></returns>
-    public async Task<IFlurlResponse> PostJson(string url, string request, bool isValidToken = false, string token = "", Dictionary<string, string> headers = null, int timeout = 10)
+    public async Task<FlurlHttpResult> PostJson(string url, string request, bool isValidToken = false, string token = "", Dictionary<string, string> headers = null, int timeout = 10)
     {
-        var content = new StringContent(request, Encoding.UTF8);
+        using var client = new FlurlClient(_httpClientFactory.CreateClient());
+
         var headerList = new Dictionary<string, string>();
-        headerList.Add("content-type", "application/json; charset=utf-8");
         if (isValidToken)
         {
-            headerList.Add("Authorization", $"Bearer {token}");
+            headerList["Authorization"] = $"Bearer {token}";
         }
         if (headers != null)
         {
             foreach (var header in headers)
             {
-                headerList.Add(header.Key, header.Value);
+                headerList[header.Key] = header.Value;
             }
         }
-        var result = await _flurlClient.Request(url)
-            .WithHeaders(headers)
+
+        // StringContent 自带 Content-Type，避免与请求头重复
+        using var content = new StringContent(request, Encoding.UTF8, "application/json");
+        var response = await client.Request(url)
+            .WithHeaders(headerList)
             .WithTimeout(TimeSpan.FromSeconds(timeout))
             .PostAsync(content);
-        return result;
+
+        // 在释放 client 之前读取响应内容，避免调用方读取已释放的响应流
+        return new FlurlHttpResult
+        {
+            StatusCode = response.StatusCode,
+            Content = await response.GetStringAsync(),
+        };
     }
 }

@@ -132,7 +132,7 @@ public class DefaultProcessor : IProcessor
                     }
                     var result = await _flurlHttpClient.PostJson(apiUrl, value, isValidToken, token);
                     eventbusSubscribeMessageRecord.ResponseStatus = result!.StatusCode;
-                    eventbusSubscribeMessageRecord.ResponseContent = await result!.GetStringAsync();
+                    eventbusSubscribeMessageRecord.ResponseContent = result!.Content;
                     if (result?.StatusCode == (int)HttpStatusCode.OK)
                     {
                         _logger.LogDebug("【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅者：{@clientId}，执行回调【{@apiUrl}】成功", eventId, eventCode, clientId, apiUrl);

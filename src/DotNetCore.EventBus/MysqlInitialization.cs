@@ -34,7 +34,7 @@ namespace DotNetCore.EventBus
 
         public async Task InitializeAsync()
         {
-            Dapper.DefaultTypeMap.MatchNamesWithUnderscores = true;
+            // Dapper.DefaultTypeMap.MatchNamesWithUnderscores = true;
 
             _db.CodeFirst.InitTables(
                 typeof(Applications),
