@@ -21,41 +21,36 @@ namespace DotNetCore.EventBus
         /// <returns></returns>
         public static IServiceCollection AddEventBus(this IServiceCollection services, IConfiguration configuration)
         {
-            services.Configure<EventbusOptions>(configuration.GetSection("EventBus"));
-            // redis：配置了连接串才注册，默认数据库模式不需要 Redis 服务
-            if (!string.IsNullOrWhiteSpace(configuration["Redis:ConnectionString"]))
+            // 注册时只需要 Provider 决定队列实现，直接读配置即可；
+            // 其余选项由 Configure 注入 IOptions<EventbusOptions>，避免重复绑定。
+            var provider = configuration["EventBus:Provider"];
+            if (string.IsNullOrWhiteSpace(provider))
             {
-                services.AddRedis(configuration);
+                provider = "Default";
             }
-            // db
+            services.Configure<EventbusOptions>(configuration.GetSection("EventBus"));
+            // 数据库组件
             services.AddSqlsugar(configuration);
-            // http
+            // http组件
             services.AddHttpClient();
             services.AddFlurlHttpClient();
-            
+            // 缓存组件
+            services.AddSingleton<ICacheService, MemoryCacheService>();
             // 初始化
             services.AddSingleton<MysqlInitialization>();
             // 监听消息
             services.AddMonitorService();
 
-
-            var options = configuration.GetSection("EventBus").Get<EventbusOptions>();
-            if (options == null)
-            {
-                throw new ArgumentNullException("EventBus配置不能为空");
-            }
-
-            // 缓存统一使用进程内内存缓存：Redis 只作为队列，不参与缓存
-            services.AddSingleton<ICacheService, MemoryCacheService>();
-
             // 必须将发布者和消费者注册为单例或作用域（视具体实现而定）
-            switch (options.Provider.ToLower())
+            switch (provider.ToLowerInvariant())
             {
                 case "redis":
+                    // redis：配置了连接串才注册，默认数据库模式不需要 Redis 服务
                     if (string.IsNullOrWhiteSpace(configuration["Redis:ConnectionString"]))
                     {
                         throw new InvalidOperationException("Redis 队列模式需要配置 Redis:ConnectionString");
                     }
+                    services.AddRedis(configuration);
                     services.AddSingleton<IQueueProducer, RedisQueueProducer>();
                     services.AddSingleton<IQueueConsumer, RedisQueueConsumer>();
                     break;

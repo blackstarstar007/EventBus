@@ -80,11 +80,10 @@
                             <tr>
                                 <th><input type="checkbox" id="selectAll" title="全选/全不选" /></th>
                                 <th>事件id</th>
+                                <th>队列名称</th>
                                 <th>事件名称</th>
                                 <th>发布应用</th>
                                 <th>业务编号</th>
-                                <th>队列编码</th>
-                                <th>队列名称</th>
                                 <th>状态</th>
                                 <th>重试次数</th>
                                 <th>执行记录</th>
@@ -99,6 +98,13 @@
                                     <td><input type="checkbox" class="msg-checkbox" value="@item.Id" /></td>
                                     <td><span class="text-muted small">@item.EventId</span></td>
                                     <td>
+                                        <span class="badge bg-info">@item.GroupName</span>
+                                        @if (!string.IsNullOrEmpty(item.GroupCode))
+                                        {
+                                            <div class="text-muted small">@item.GroupCode</div>
+                                        }
+                                    </td>
+                                    <td>
                                         <span class="badge bg-info">@item.EventName</span>
                                         @if (!string.IsNullOrEmpty(item.EventCode))
                                         {
@@ -107,8 +113,6 @@
                                     </td>
                                     <td><span class="badge bg-secondary">@item.ClientId</span></td>
                                     <td><span class="text-muted small">@item.BizNo</span></td>
-                                    <td>@(string.IsNullOrEmpty(item.GroupCode) ? "-" : item.GroupCode)</td>
-                                    <td>@(string.IsNullOrEmpty(item.GroupName) ? "-" : item.GroupName)</td>
                                     <td>
                                         @if (item.Status == (int)EventStatusEnums.Successed)
                                         {
