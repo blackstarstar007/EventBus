@@ -39,10 +39,6 @@ services:
       - "EventBus__Username=${EVENTBUS_USERNAME:-admin}"
       - "EventBus__Password=${EVENTBUS_PASSWORD:-admin123}"
       - "EventBus__DisplayName=${EVENTBUS_DISPLAY_NAME:-管理员}"
-      # 事件总线默认应用信息
-      - "AppSettings__ClientId=${APP_CLIENT_ID:-dotnet.eventbus}"
-      - "AppSettings__ClientName=${APP_CLIENT_NAME:-事件总线}"
-      - "AppSettings__ClientSecret=${APP_CLIENT_SECRET:-change-me}"
       # 日志
       - "Logging__LogLevel__Default=${LOG_LEVEL:-Information}"
       - "Logging__LogLevel__Microsoft=${LOG_LEVEL_MICROSOFT:-Warning}"
@@ -51,8 +47,8 @@ services:
     depends_on:
       mysql-db:
         condition: service_healthy
-      redis:
-        condition: service_healthy
+      # redis:
+      #   condition: service_healthy
     networks:
       - eventbus-network
     healthcheck:
@@ -92,26 +88,26 @@ services:
       - --collation-server=utf8mb4_unicode_ci
       - --default-authentication-plugin=mysql_native_password
 
-  redis:
-    image: redis:7-alpine
-    container_name: eventbus-redis
-    restart: unless-stopped
-    environment:
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
-      - TZ=Asia/Shanghai
-    ports:
-      - "${REDIS_PORT:-6379}:6379"
-    volumes:
-      - redis-data:/data
-    networks:
-      - eventbus-network
-    command: ["sh", "-c", "redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: eventbus-redis
+  #   restart: unless-stopped
+  #   environment:
+  #     - REDIS_PASSWORD=${REDIS_PASSWORD}
+  #     - TZ=Asia/Shanghai
+  #   ports:
+  #     - "${REDIS_PORT:-6379}:6379"
+  #   volumes:
+  #     - redis-data:/data
+  #   networks:
+  #     - eventbus-network
+  #   command: ["sh", "-c", "redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #     start_period: 10s
 
 networks:
   eventbus-network:
@@ -121,7 +117,7 @@ networks:
 volumes:
   mysql-data:
     driver: local
-  redis-data:
-    driver: local
+  # redis-data:
+  #   driver: local
   eventbus-logs:
     driver: local
