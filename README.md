@@ -71,7 +71,7 @@ EventBus
 4. **分组消费**：手动启动某个分组后，消费者按该分组下的事件编码拉取消息。
    - **Default 模式**：轮询数据库，通过 `claim_token` / `claim_expire_time` 原子认领未处理消息，多实例不会重复消费。
    - **Redis 模式**：通过 `RPOPLPUSH` 从 Redis 队列原子领取到处理中列表，处理完成后 `LREM` 确认。
-5. **回调投递**：`DefaultProcessor` 找到该事件的所有订阅应用，按鉴权方式调用其回调 API，并记录 `EventbusSubscribeMessageRecord`（请求/响应/耗时/状态）。
+5. **执行订阅事件API**：`DefaultProcessor` 找到该事件的所有订阅应用，按鉴权方式调用其订阅事件的 API，并记录 `EventbusSubscribeMessageRecord`（请求/响应/耗时/状态）。
 6. **状态更新**：汇总订阅执行结果，更新数据库发布消息的状态（成功/失败）。两种模式最终都会回写数据库消息记录。
 
 消费任务的运行状态以数据库中分组的 `IsRunning` 为准：手动启动后落库，服务重启后会自动恢复运行；订阅事件变化时会自动重启对应消费任务。
