@@ -1,0 +1,49 @@
+@model Samples.DotNetCore.EventBus.ViewModels.SystemConfigViewModel
+@{
+    ViewData["Title"] = "系统配置";
+}
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-body">
+            <div class="alert alert-info mb-4">
+                <i class="bi bi-info-circle"></i>
+                以下配置来源于 <code>appsettings.json</code> 的 <code>EventBus</code> 节点，修改后需重启服务生效。
+            </div>
+
+            <dl class="row mb-0">
+                <dt class="col-sm-3">队列模式</dt>
+                <dd class="col-sm-9">
+                    <span class="badge bg-info">@Model.Provider</span>
+                    <span class="text-muted small ms-2">Default：数据库队列；Redis：Redis 队列</span>
+                </dd>
+
+                <dt class="col-sm-3">系统前缀</dt>
+                <dd class="col-sm-9">@Model.Prefix <span class="text-muted small">（表名前缀、队列 Key 前缀）</span></dd>
+
+                <dt class="col-sm-3">重试配置（分钟）</dt>
+                <dd class="col-sm-9">@Model.RetryIntervals <span class="text-muted small">（按顺序重试，数量即重试次数）</span></dd>
+
+                <dt class="col-sm-3">是否验证签名</dt>
+                <dd class="col-sm-9">
+                    @if (Model.ValidateSign)
+                    {
+                        <span class="badge bg-success">是</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">否</span>
+                    }
+                </dd>
+
+                <dt class="col-sm-3">登录名</dt>
+                <dd class="col-sm-9">@Model.Username</dd>
+
+                <dt class="col-sm-3">密码</dt>
+                <dd class="col-sm-9">@Model.Password</dd>
+
+                <dt class="col-sm-3">显示名称</dt>
+                <dd class="col-sm-9">@Model.DisplayName</dd>
+            </dl>
+        </div>
+    </div>
+</div>
