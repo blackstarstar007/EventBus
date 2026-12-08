@@ -8,7 +8,6 @@ using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Models.Enums;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Paged;
-using DotNetCore.EventBus.Infrastructure.Redis;
 using DotNetCore.EventBus.Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -23,27 +22,15 @@ namespace Samples.DotNetCore.EventBus.Controllers
     public class EventRegisterController : Controller
     {
         private readonly ILogger<EventRegisterController> _logger;
-        private readonly IOptions<EventbusOptions> _kafkaOptions;
-        // private readonly KafkaConsumerClient _kafkaConsumerClient;
-        // private readonly KafkaProduceClient _kafkaProduceClient;
         private readonly ISqlSugarClient _db;
-        private readonly IRedisService _redisService;
         private readonly IQueueProducer _queueProducer;
 
         public EventRegisterController(ILogger<EventRegisterController> logger,
-            IOptions<EventbusOptions> kafkaOptions,
-            // KafkaConsumerClient kafkaConsumerClient,
-            // KafkaProduceClient kafkaProduceClient,
             ISqlSugarClient db,
-            IRedisService redisService,
             IQueueProducer queueProducer)
         {
             _logger = logger;
-            _kafkaOptions = kafkaOptions;
-            // _kafkaConsumerClient = kafkaConsumerClient;
-            // _kafkaProduceClient = kafkaProduceClient;
             _db = db;
-            _redisService = redisService;
             _queueProducer = queueProducer;
         }
 

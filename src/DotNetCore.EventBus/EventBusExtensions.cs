@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DotNetCore.EventBus
 {
-    public static class ServiceCollectionExtensions
+    public static class EventBusExtensions
     {
         /// <summary>
         /// 注册 EventBus
@@ -22,14 +22,10 @@ namespace DotNetCore.EventBus
         public static IServiceCollection AddEventBus(this IServiceCollection services, IConfiguration configuration)
         {
             services.Configure<EventbusOptions>(configuration.GetSection("EventBus"));
-            // redis：配置了 Redis 连接串才注册真实实现，默认数据库模式可无 Redis 运行
+            // redis：配置了连接串才注册，默认数据库模式不需要 Redis 服务
             if (!string.IsNullOrWhiteSpace(configuration["Redis:ConnectionString"]))
             {
                 services.AddRedis(configuration);
-            }
-            else
-            {
-                services.AddSingleton<IRedisService, NullRedisService>();
             }
             // db
             services.AddSqlsugar(configuration);
@@ -37,8 +33,7 @@ namespace DotNetCore.EventBus
             services.AddHttpClient();
             services.AddFlurlHttpClient();
             
-            // services.AddSingleton<KafkaConsumerClient>();
-            // services.AddSingleton<KafkaProduceClient>();
+            // 初始化
             services.AddSingleton<MysqlInitialization>();
             // 监听消息
             services.AddMonitorService();
@@ -50,17 +45,8 @@ namespace DotNetCore.EventBus
                 throw new ArgumentNullException("EventBus配置不能为空");
             }
 
-            // 缓存实现随队列模式切换：Redis 模式复用已有的 IRedisService 缓存实现，
-            // 其余（默认数据库）模式使用进程内内存缓存。
-            if (string.Equals(options.Provider, "Redis", StringComparison.OrdinalIgnoreCase)
-                && !string.IsNullOrWhiteSpace(configuration["Redis:ConnectionString"]))
-            {
-                services.AddSingleton<ICacheService>(sp => sp.GetRequiredService<IRedisService>());
-            }
-            else
-            {
-                services.AddSingleton<ICacheService, MemoryCacheService>();
-            }
+            // 缓存统一使用进程内内存缓存：Redis 只作为队列，不参与缓存
+            services.AddSingleton<ICacheService, MemoryCacheService>();
 
             // 必须将发布者和消费者注册为单例或作用域（视具体实现而定）
             switch (options.Provider.ToLower())

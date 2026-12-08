@@ -2,7 +2,6 @@
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Paged;
-using DotNetCore.EventBus.Infrastructure.Redis;
 using DotNetCore.EventBus.Infrastructure.Results;
 using DotNetCore.EventBus.Infrastructure.ViewModel;
 using GroupOrder.EventBus.Worker.Host;
@@ -19,27 +18,15 @@ namespace Samples.DotNetCore.EventBus.Controllers
     public class EventGroupController : Controller
     {
         private readonly ILogger<EventGroupController> _logger;
-        private readonly IOptions<EventbusOptions> _kafkaOptions;
-        // private readonly KafkaConsumerClient _kafkaConsumerClient;
-        // private readonly KafkaProduceClient _kafkaProduceClient;
         private readonly ISqlSugarClient _db;
-        private readonly IRedisService _redisService;
         private readonly IGroupConsumerManager _groupConsumerManager;
 
         public EventGroupController(ILogger<EventGroupController> logger,
-            IOptions<EventbusOptions> kafkaOptions,
-            // KafkaConsumerClient kafkaConsumerClient,
-            // KafkaProduceClient kafkaProduceClient,
             ISqlSugarClient db,
-            IRedisService redisService,
             IGroupConsumerManager groupConsumerManager)
         {
             _logger = logger;
-            _kafkaOptions = kafkaOptions;
-            // _kafkaConsumerClient = kafkaConsumerClient;
-            // _kafkaProduceClient = kafkaProduceClient;
             _db = db;
-            _redisService = redisService;
             _groupConsumerManager = groupConsumerManager;
         }
 

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 using DotNetCore.EventBus.Infrastructure.Results;
 using DotNetCore.EventBus.Infrastructure.Paged;
-using DotNetCore.EventBus.Infrastructure.Redis;
+using ICacheService = DotNetCore.EventBus.Infrastructure.Cache.ICacheService;
 using DotNetCore.EventBus.Infrastructure.Dto;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Options;
@@ -26,7 +26,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
     {
         private readonly ILogger<EventBusController> _logger;
         private readonly ISqlSugarClient _db;
-        private readonly IRedisService _redisService;
+        private readonly ICacheService _cacheService;
         private readonly EventbusOptions _eventbusOptions;
         private readonly IQueueProducer _queueProducer;
 
@@ -34,13 +34,13 @@ namespace Samples.DotNetCore.EventBus.Controllers
 
         public EventBusController(ILogger<EventBusController> logger,
             ISqlSugarClient db, 
-            IRedisService redisService,
+            ICacheService cacheService,
             IOptions<EventbusOptions> eventbusOptions,
             IQueueProducer queueProducer)
         {
             _logger = logger;
             _db = db; 
-            _redisService = redisService;
+            _cacheService = cacheService;
             _eventbusOptions = eventbusOptions.Value;
             _queueProducer = queueProducer;
         }
@@ -219,7 +219,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 }
             }
             var cacheKey = $"{_eventbusOptions.Prefix}:EventBus:SubscribeEventList_{request.EventName}";
-            await _redisService.RemoveAsync(cacheKey);
+            await _cacheService.RemoveAsync(cacheKey);
             return result.SetSuccess(true);
         }
 

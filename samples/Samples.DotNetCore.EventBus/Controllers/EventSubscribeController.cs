@@ -2,7 +2,7 @@
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Options;
-using DotNetCore.EventBus.Infrastructure.Redis;
+using ICacheService = DotNetCore.EventBus.Infrastructure.Cache.ICacheService;
 using DotNetCore.EventBus.Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -18,17 +18,17 @@ namespace Samples.DotNetCore.EventBus.Controllers
     {
         private readonly ILogger<EventSubscribeController> _logger;
         private readonly ISqlSugarClient _db;
-        private readonly IRedisService _redisService;
+        private readonly ICacheService _cacheService;
         private readonly EventbusOptions _eventbusOptions;
 
         public EventSubscribeController(ILogger<EventSubscribeController> logger,
             ISqlSugarClient db,
-            IRedisService redisService,
+            ICacheService cacheService,
             IOptions<EventbusOptions> eventbusOptions)
         {
             _logger = logger;
             _db = db;
-            _redisService = redisService;
+            _cacheService = cacheService;
             _eventbusOptions = eventbusOptions.Value;
         }
 
@@ -387,7 +387,10 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     $"{_eventbusOptions.Prefix}:EventBus:SubscribeEventList_{eventName}"
                 })
                 .ToArray();
-            await _redisService.RemoveAsync(keys);
+            foreach (var key in keys)
+            {
+                await _cacheService.RemoveAsync(key);
+            }
         }
     }
 }

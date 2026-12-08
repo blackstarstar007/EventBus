@@ -272,15 +272,9 @@ public class DefaultProcessor : IProcessor
     /// <returns></returns>
     public async Task<List<EventbusSubscribeList>> GetSubscribeEventList(string eventCode)
     {
-        // var cacheKey = $"{_eventbusOptions.Prefix}:EventBus:SubscribeEventList_{eventName}";
-        // var result = await _redisService.GetAsync<List<EventbusSubscribeList>>(cacheKey);
-        // if (result != null && result.Any())
-        // {
-        //     return result;
-        // }
-        var result = await _db.CopyNew().Queryable<EventbusSubscribeList>().Where(x => x.EventCode == eventCode).ToListAsync();
-        //await _redisService.SetAsync<List<EventbusSubscribeList>>(cacheKey, result, TimeSpan.FromDays(1));
-        return result;
+        return await _db.CopyNew().Queryable<EventbusSubscribeList>()
+            .Where(x => x.EventCode == eventCode)
+            .ToListAsync();
     }
 
     /// <summary>
