@@ -53,27 +53,18 @@
                             <input type="hidden" id="EventName" name="EventName" value="@selectedEventName" />
                         </div>
 
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">应用类别</label>
-                                <select class="form-select" name="ClientType">
-                                    <option value="0" selected="@(Model.ClientType == 0)">内部应用</option>
-                                    <option value="1" selected="@(Model.ClientType == 1)">外部应用</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">应用ID</label>
-                                <select class="form-select" name="ClientId">
-                                    <option value="">请选择应用</option>
-                                    @foreach (var app in applications)
-                                    {
-                                        <option value="@app.ClientId" selected="@(selectedClientId == app.ClientId)">
-                                            @app.ClientId@(app.Status == 1 ? "" : "（已禁用）")
-                                        </option>
-                                    }
-                                </select>
-                                <small class="form-text text-muted">应用信息来自应用管理，密钥从所选应用读取</small>
-                            </div>
+                        <div class="mb-3">
+                            <label class="form-label">应用ID</label>
+                            <select class="form-select" name="ClientId">
+                                <option value="">请选择应用</option>
+                                @foreach (var app in applications)
+                                {
+                                    <option value="@app.ClientId" selected="@(selectedClientId == app.ClientId)">
+                                        @app.ClientId@(app.Status == 1 ? "" : "（已禁用）")
+                                    </option>
+                                }
+                            </select>
+                            <small class="form-text text-muted">应用信息来自应用管理，密钥从所选应用读取</small>
                         </div>
 
                         <div class="row">

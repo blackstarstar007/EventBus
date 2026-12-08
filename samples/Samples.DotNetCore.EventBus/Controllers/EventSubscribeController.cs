@@ -286,7 +286,8 @@ namespace Samples.DotNetCore.EventBus.Controllers
             var oldEventName = model.EventName;
             model.EventCode = register.EventCode;
             model.EventName = register.EventName;
-            model.ClientType = request.ClientType ?? 1;
+            // 订阅应用固定为外部应用，与创建逻辑保持一致
+            model.ClientType = (int)ClientTypeEnums.External;
             model.ClientId = request.ClientId;
             model.AuthType = request.AuthType ?? 0;
             model.TokenUrl = request.TokenUrl?.Trim();

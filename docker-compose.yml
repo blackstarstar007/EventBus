@@ -24,7 +24,7 @@ services:
       - "${EVENTBUS_PORT:-8080}:80"
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
-      - ASPNETCORE_URLS=http://+:80
+      - ASPNETCORE_HTTP_PORTS=80
       - TZ=Asia/Shanghai
       # 数据库（EventBus 表结构启动时自动创建，Database 需提前存在，由 MYSQL_DATABASE 创建）
       - "Mysql__ConnectionString=Server=mysql-db;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD};SSL Mode=None;"
