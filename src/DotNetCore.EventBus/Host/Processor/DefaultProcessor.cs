@@ -1,4 +1,5 @@
 using System.Net;
+using DotNetCore.EventBus.Infrastructure.Cache;
 using DotNetCore.EventBus.Infrastructure.Http;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Models.Enums;
@@ -6,7 +7,6 @@ using Microsoft.Extensions.Options;
 using Flurl.Http;
 using Microsoft.Extensions.Logging;
 using System.Data;
-using DotNetCore.EventBus.Infrastructure.Redis;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Models;
 using SqlSugar;
@@ -15,6 +15,8 @@ using DotNetCore.EventBus.Infrastructure.Encrypt;
 using System.Text.Json;
 using System.Text.Encodings.Web;
 using System.Diagnostics;
+using DotNetCore.EventBus.Host;
+using ICacheService = DotNetCore.EventBus.Infrastructure.Cache.ICacheService;
 
 namespace DotNetCore.EventBus.Host.Processor;
 
@@ -27,7 +29,8 @@ public class DefaultProcessor : IProcessor
     private readonly EventbusOptions _eventbusOptions;
     private readonly FlurlHttpClient _flurlHttpClient;
     private readonly ISqlSugarClient _db;
-    private readonly IRedisService _redisService;
+    private readonly ICacheService _cacheService;
+    private readonly IRetryPolicy _retryPolicy;
 
     private readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions
     {
@@ -47,13 +50,15 @@ public class DefaultProcessor : IProcessor
         ISqlSugarClient db,
         IOptions<EventbusOptions> eventbusOptions,
         FlurlHttpClient flurlHttpClient,
-        IRedisService redisService)
+        ICacheService cacheService,
+        IRetryPolicy retryPolicy)
     {
         _logger = logger;
         _db = db;
         _eventbusOptions = eventbusOptions.Value;
         _flurlHttpClient = flurlHttpClient;
-        _redisService = redisService;
+        _cacheService = cacheService;
+        _retryPolicy = retryPolicy;
     }
 
     /// <summary>
@@ -220,31 +225,31 @@ public class DefaultProcessor : IProcessor
     /// <returns></returns>
     public async Task<string> GetToken(EventbusSubscribeList subscribe, string clientSecret)
     {
-        var token = string.Empty;
-        if (subscribe.IsValidToken == true)
+        if (subscribe.IsValidToken != true)
         {
-            var cacheKey = string.Empty;
-            if (subscribe.ClientType == (int)ClientTypeEnums.Internal)
-            {
-                cacheKey = $"{_eventbusOptions.Prefix}:EventBus:Internal_token";
-            }
-            else
-            {
-                cacheKey = $"{_eventbusOptions.Prefix}:EventBus:{subscribe.ClientId}_token";
-            }
-            token = await _redisService.GetAsync<string>(cacheKey);
-            if (!string.IsNullOrEmpty(token))
-            {
-                return token;
-            }
-            TimeSpan expiry = TimeSpan.FromHours(1);
-            if (subscribe.TokenCacheDuration.HasValue)
-            {
-                expiry = TimeSpan.FromSeconds((double)subscribe.TokenCacheDuration.Value / 2);
-            }
+            return string.Empty;
+        }
 
-            token = await _flurlHttpClient.GetToken(subscribe.TokenUrl, subscribe.ClientId, clientSecret, expiry);
-            await _redisService.SetAsync(cacheKey, token, expiry);
+        var cacheKey = subscribe.ClientType == (int)ClientTypeEnums.Internal
+            ? $"{_eventbusOptions.Prefix}:EventBus:Internal_token"
+            : $"{_eventbusOptions.Prefix}:EventBus:{subscribe.ClientId}_token";
+
+        var cached = await _cacheService.GetAsync<string>(cacheKey);
+        if (!string.IsNullOrEmpty(cached))
+        {
+            return cached;
+        }
+
+        TimeSpan expiry = TimeSpan.FromHours(1);
+        if (subscribe.TokenCacheDuration.HasValue)
+        {
+            expiry = TimeSpan.FromSeconds((double)subscribe.TokenCacheDuration.Value / 2);
+        }
+
+        var token = await _flurlHttpClient.GetToken(subscribe.TokenUrl, subscribe.ClientId, clientSecret, expiry);
+        if (!string.IsNullOrEmpty(token))
+        {
+            await _cacheService.SetAsync(cacheKey, token, expiry);
         }
         return token;
     }
@@ -319,11 +324,39 @@ public class DefaultProcessor : IProcessor
         public async Task<bool> UpdateEventPublishMessageRecord(string eventId, bool isSuccess)
         {
             var status = isSuccess ? EventStatusEnums.Successed : EventStatusEnums.Failed;
-            var result = await _db.CopyNew().Updateable<EventbusPublishMessageRecord>()
-                .SetColumns(x => x.TryCount == x.TryCount + 1)
+            // TryCount 表示已重试次数：只有真正发起重试时才 +1（见 RetryDispatchService），
+            // 首次处理不计数，处理成功也不改变。
+            var retriesDone = await _db.CopyNew().Queryable<EventbusPublishMessageRecord>()
+                .Where(x => x.EventId == eventId)
+                .Select(x => x.TryCount)
+                .FirstAsync() ?? 0;
+
+            // 失败时根据已重试次数计算下次重试时间；重试次数用尽时保持为空
+            DateTime? nextRetryTime = null;
+            if (!isSuccess)
+            {
+                var delay = await _retryPolicy.GetNextRetryDelayAsync(retriesDone);
+                if (delay.HasValue)
+                {
+                    nextRetryTime = DateTime.Now.Add(delay.Value);
+                }
+            }
+
+            var updateable = _db.CopyNew().Updateable<EventbusPublishMessageRecord>()
                 .SetColumns(x => x.Status == (int)status)
                 .SetColumns(x => x.ClaimToken == "")
-                .SetColumns(x => x.ClaimExpireTime == null)
+                .SetColumns(x => x.ClaimExpireTime == null);
+            if (nextRetryTime.HasValue)
+            {
+                var scheduleAt = nextRetryTime.Value;
+                updateable = updateable.SetColumns(x => x.NextRetryTime == scheduleAt);
+            }
+            else
+            {
+                updateable = updateable.SetColumns(x => x.NextRetryTime == null);
+            }
+
+            var result = await updateable
                 .Where(x => x.EventId == eventId)
                 .ExecuteCommandAsync();
             return result > 0;

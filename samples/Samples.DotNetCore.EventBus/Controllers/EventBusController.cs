@@ -349,6 +349,8 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 EventName = string.IsNullOrWhiteSpace(request.EventName)
                     ? register.EventName
                     : request.EventName.Trim(),
+                GroupCode = register.GroupCode,
+                GroupName = register.GroupName,
                 BizNo = request.BizNo?.Trim(),
                 EventData = request.EventData,
                 Status = (int)EventStatusEnums.Unprocessed,
@@ -390,6 +392,8 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 {
                     Id = x.Id,
                     EventName = x.EventName,
+                    GroupCode = x.GroupCode,
+                    GroupName = x.GroupName,
                     ClientId = x.ClientId,
                     BizNo = x.BizNo,
                     // EventData = x.EventData,
@@ -426,6 +430,8 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 {
                     Id = x.Id,
                     EventName = x.EventName,
+                    GroupCode = x.GroupCode,
+                    GroupName = x.GroupName,
                     ClientId = x.ClientId,
                     BizNo = x.BizNo,
                     EventData = x.EventData,

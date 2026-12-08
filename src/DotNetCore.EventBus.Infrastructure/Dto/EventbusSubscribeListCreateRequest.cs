@@ -3,7 +3,7 @@ namespace DotNetCore.EventBus.Infrastructure.Dto
     public class EventbusSubscribeListCreateRequest
     {
         /// <summary>
-        /// 事件分组编码
+        /// 队列编码
         /// </summary>
         public string GroupCode { get; set; }
 

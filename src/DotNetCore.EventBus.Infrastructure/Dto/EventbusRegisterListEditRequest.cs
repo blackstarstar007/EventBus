@@ -29,12 +29,12 @@ namespace DotNetCore.EventBus.Infrastructure.Dto
         public string EventParams { get; set; }
 
         /// <summary>
-        /// 事件分组编码
+        /// 队列编码
         /// </summary>
         public string GroupCode { get; set; }
 
         /// <summary>
-        /// 事件分组名称
+        /// 队列名称
         /// </summary>
         public string GroupName { get; set; }
     }

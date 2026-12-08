@@ -7,6 +7,7 @@ using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Redis;
 using DotNetCore.EventBus.Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SqlSugar;
 
@@ -64,6 +65,8 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     EventId = x.EventId,
                     EventCode = x.EventCode,
                     EventName = x.EventName,
+                    GroupCode = x.GroupCode,
+                    GroupName = x.GroupName,
                     Status = x.Status,
                     TryCount = x.TryCount,
                     Remark = x.Remark,
@@ -157,6 +160,8 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 EventId = eventId,
                 EventCode = register.EventCode,
                 EventName = register.EventName,
+                GroupCode = register.GroupCode,
+                GroupName = register.GroupName,
                 EventData = request.EventData,
                 Status = (int)EventStatusEnums.Unprocessed,
                 TryCount = 0,
@@ -364,39 +369,104 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 return Redirect("Index");
             }
 
-            // var topicName = $"{_kafkaOptions.Value.TopicPrefix}_{record.EventName}";
-            // var message = new EventBusPublishRequest()
-            // {
-            //     ClientId = record.ClientId,
-            //     EventId = record.EventId,
-            //     EventName = record.EventName,
-            //     EventData = record.EventData,
-            // };
-            // var produced = await _kafkaProduceClient.Produce(topicName, message);
-            // if (!produced)
-            // {
-            //     _logger.LogError("【事件消息】，重试失败，消息id：{EventId}", record.EventId);
-            //     TempData["Error"] = "重试失败，消息推送失败，请稍后再试";
-            //     return Redirect("Index");
-            // }
+            var groupMap = await LoadGroupMapAsync(new[] { record.EventCode });
+            await RetryRecordAsync(record, groupMap, HttpContext.RequestAborted);
+            TempData["Success"] = "已重新推送消息，等待订阅应用处理";
+            return Redirect("Index");
+        }
 
+        /// <summary>
+        /// 批量重试：将勾选的消息重新推送到消息队列
+        /// </summary>
+        [HttpPost("BatchRetry")]
+        public async Task<IActionResult> BatchRetry([FromForm] List<string> ids)
+        {
+            var selected = (ids ?? new List<string>())
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(x => x.Trim())
+                .Distinct()
+                .Take(200)
+                .ToList();
+            if (selected.Count == 0)
+            {
+                TempData["Error"] = "请先勾选要重试的消息";
+                return Redirect("Index");
+            }
+
+            var records = await _db.Queryable<EventbusPublishMessageRecord>()
+                .Where(x => selected.Contains(x.Id))
+                .ToListAsync();
+            if (records.Count == 0)
+            {
+                TempData["Error"] = "未找到所选消息";
+                return Redirect("Index");
+            }
+
+            var groupMap = await LoadGroupMapAsync(records.Select(x => x.EventCode));
+            var ct = HttpContext.RequestAborted;
+            var successCount = 0;
+            foreach (var record in records)
+            {
+                if (ct.IsCancellationRequested)
+                {
+                    break;
+                }
+                try
+                {
+                    await RetryRecordAsync(record, groupMap, ct);
+                    successCount++;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "【事件消息】，批量重试失败，消息id：{EventId}", record.EventId);
+                }
+            }
+
+            TempData[successCount == records.Count ? "Success" : "Error"] =
+                $"批量重试完成，成功 {successCount} 条，失败 {records.Count - successCount} 条";
+            return Redirect("Index");
+        }
+
+        private async Task RetryRecordAsync(EventbusPublishMessageRecord record,
+            IReadOnlyDictionary<string, string> groupMap, CancellationToken ct)
+        {
             await _db.Updateable<EventbusPublishMessageRecord>()
                 .SetColumns(x => x.Status == (int)EventStatusEnums.Unprocessed)
                 .SetColumns(x => x.TryCount == (record.TryCount ?? 0) + 1)
                 .SetColumns(x => x.ClaimToken == "")
                 .SetColumns(x => x.ClaimExpireTime == null)
+                .SetColumns(x => x.NextRetryTime == null)
                 .Where(x => x.Id == record.Id)
-                .ExecuteCommandAsync();
+                .ExecuteCommandAsync(ct);
 
-            var register = await _db.Queryable<EventbusRegisterList>()
-                .Where(x => x.EventCode == record.EventCode)
-                .FirstAsync();
-            if (register != null)
+            if (groupMap.TryGetValue(record.EventCode ?? string.Empty, out var groupCode))
             {
-                await _queueProducer.EnqueueAsync(register.GroupCode, record.EventCode, record.EventId, record.EventData, HttpContext.RequestAborted);
+                await _queueProducer.EnqueueAsync(groupCode, record.EventCode, record.EventId, record.EventData, ct);
             }
-            TempData["Success"] = "已重新推送消息，等待订阅应用处理";
-            return Redirect("Index");
+        }
+
+        private async Task<Dictionary<string, string>> LoadGroupMapAsync(IEnumerable<string> eventCodes)
+        {
+            var codes = (eventCodes ?? Enumerable.Empty<string>())
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Distinct()
+                .ToList();
+            var map = new Dictionary<string, string>();
+            if (codes.Count == 0)
+            {
+                return map;
+            }
+            var registers = await _db.Queryable<EventbusRegisterList>()
+                .Where(x => codes.Contains(x.EventCode))
+                .ToListAsync();
+            foreach (var register in registers)
+            {
+                if (!string.IsNullOrWhiteSpace(register.EventCode) && !map.ContainsKey(register.EventCode))
+                {
+                    map[register.EventCode] = register.GroupCode;
+                }
+            }
+            return map;
         }
 
         private async Task<IActionResult> CreateErrorAsync(string error, EventMessageCreateRequest request)

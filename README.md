@@ -8,7 +8,7 @@
 
 ## 功能特性
 
-- **事件分组管理**：分组的增删改查、手动启动/停止消费、运行状态落库、运行日志（落库并按轮询刷新展示）。
+- **队列列表管理**：队列的增删改查、手动启动/停止消费、运行状态落库、运行日志（落库并按轮询刷新展示）。
 - **事件注册管理**：事件编码/名称/参数维护；支持「获取参数签名」，可视化展示 MD5 签名参数拼接过程。
 - **事件订阅管理**：按分组订阅事件，配置回调 API、鉴权方式（OAuth2 / SignMd5）、超时与 Token 缓存。
 - **消息发布**：支持从消息列表或注册事件列表发布消息；支持业务编号（BizNo）、事件数据 JSON 查看/复制。
@@ -64,7 +64,7 @@ EventBus
 
 ## 消息流转
 
-1. **事件注册**：在「事件分组」下注册事件（EventCode / EventName / EventParams）。
+1. **事件注册**：在「队列列表」下注册事件（EventCode / EventName / EventParams）。
 2. **事件订阅**：应用订阅事件，配置回调地址与鉴权方式。
 3. **发布消息**：写入 `EventbusPublishMessageRecord`（状态 `未处理`）。
    - **Default 模式**：只写数据库。
@@ -101,10 +101,10 @@ EventBus
 
 | 表/实体 | 说明 |
 | --- | --- |
-| `eventbus_group` | 事件分组（含运行状态 `is_running`） |
+| `eventbus_group` | 队列列表（含运行状态 `is_running`、内置标记 `is_built_in`）；初始化时自动创建编码 `default`、名称「默认」的内置分组，不可删除且编码不可修改 |
 | `eventbus_register_list` | 事件注册 |
 | `eventbus_subscribe_list` | 事件订阅 |
-| `eventbus_publish_message_record` | 发布消息记录（含 `claim_token` / `claim_expire_time` 认领字段，用于数据库模式多实例原子认领） |
+| `eventbus_publish_message_record` | 发布消息记录（含 `claim_token` / `claim_expire_time` 认领字段、执行队列列表 `group_code` / `group_name`） |
 | `eventbus_subscribe_message_record` | 订阅应用消费执行记录（含 `elapsed_ms` 耗时） |
 | `eventbus_group_log` | 分组消费运行日志（含事件ID） |
 | `eventbus_config` | 系统配置 |
@@ -134,8 +134,7 @@ EventBus
   "EventBus": {
     "Provider": "Default",
     "Prefix": "net",
-    "RetryCount": 3,
-    "RetryInterval": 300
+    "RetryIntervals": "5,10,30"
   }
 }
 ```
@@ -155,8 +154,7 @@ EventBus
   "EventBus": {
     "Provider": "Redis",
     "Prefix": "net",
-    "RetryCount": 3,
-    "RetryInterval": 300
+    "RetryIntervals": "5,10,30"
   }
 }
 ```
@@ -165,7 +163,7 @@ EventBus
 | --- | --- |
 | `EventBus:Provider` | 队列实现：`Default`（默认，数据库队列，原子认领）；`Redis`（Redis 队列，数据库 + Redis 双写）；`Kafka` 暂未实现 |
 | `EventBus:Prefix` | 表名前缀，同时用于 Redis 队列键前缀 |
-| `EventBus:RetryCount` / `RetryInterval` | 重试次数 / 重试间隔（秒） |
+| `EventBus:RetryIntervals` | 重试间隔（分钟，英文逗号分隔），数组长度即重试次数；如 `5,10,30` 表示失败后依次在 5、10、30 分钟后重试，最多重试 3 次。数据库 `eventbus_config` 存在配置时优先使用数据库中的 `retry_interval` |
 | `EventBus:ClaimTimeoutSeconds` | 数据库模式消息认领超时时间（秒），默认 120 |
 | `Mysql:ConnectionString` | MySQL 连接串（两种模式都必填） |
 | `Redis:ConnectionString` | Redis 连接串：默认模式可选，Redis 模式必填 |
@@ -192,10 +190,10 @@ dotnet run --project samples/Samples.DotNetCore.EventBus
 | 菜单 | 路由 | 说明 |
 | --- | --- | --- |
 | 总概览 | `/Home/Index` | 统计卡片、生产/消费趋势图、失败 TOP50、耗时 TOP50 |
-| 事件分组 | `/EventGroup/Index` | 分组增删改查、启动/停止消费、运行状态、运行日志 |
+| 队列列表 | `/EventGroup/Index` | 分组增删改查、启动/停止消费、运行状态、运行日志 |
 | 事件注册 | `/EventRegister/Index` | 注册事件、发布消息、参数签名可视化 |
 | 事件订阅 | `/EventSubscribe/Index` | 订阅应用的回调配置 |
-| 消息列表 | `/EventMessage/Index` | 发布消息记录、事件数据查看/复制、重试、执行记录 |
+| 消息列表 | `/EventMessage/Index` | 发布消息记录（含执行队列编码/名称）、事件数据查看/复制、单条与批量重试、执行记录 |
 | 应用管理 | `/Application/Index` | 应用与密钥管理 |
 | 系统配置 | `/EventbusConfig/Index` | Provider 等配置维护 |
 
@@ -220,10 +218,11 @@ dotnet run --project samples/Samples.DotNetCore.EventBus
 
 ## 消费与日志说明
 
-- **手动启动**：分组消费需在「事件分组」页手动启动；启动状态写入数据库，服务重启后自动恢复。
+- **手动启动**：分组消费需在「队列列表」页手动启动；启动状态写入数据库，服务重启后自动恢复。
 - **动态生效**：分组/订阅事件发生变更时，运行中的分组会自动使用新的 topic 列表重启消费。
 - **运行日志**：分组的启动/停止、消息处理结果、订阅应用执行情况、异常等写入 `eventbus_group_log`，可在「运行日志」页查看（含事件ID高亮与复制）。
 - **耗时统计**：每个订阅应用的回调执行耗时记录在 `eventbus_subscribe_message_record.elapsed_ms`，用于平均耗时与耗时 TOP50 统计（历史无耗时数据的记录不参与统计）。
+- **自动重试**：消息处理失败后按 `RetryIntervals` 配置的间隔（分钟）自动重试，间隔数量即重试次数（如 `5,10,30` 表示最多重试 3 次）；重试时间写入 `next_retry_time`，由后台服务到点重新投递（Default 模式重置为未处理、Redis 模式重新入队），重试次数用尽后保持失败状态，可在消息列表手动重试。
 - **多实例部署**：
   - **Default 模式**：多实例可同时消费同一分组，依靠数据库 `claim_token` / `claim_expire_time` 原子认领，同一条消息只会被一个实例处理；过期认领可被重新抢占。
   - **Redis 模式**：多实例从同一 Redis 队列通过 `RPOPLPUSH` 竞争领取，同一条消息只会被一个实例领取；处理完成后 `LREM` 确认。

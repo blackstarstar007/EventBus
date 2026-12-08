@@ -1,12 +1,12 @@
 ﻿@model DotNetCore.EventBus.Infrastructure.ViewModel.EventbusGroupViewModel
 @{
-    ViewData["Title"] = "事件分组";
+    ViewData["Title"] = "队列列表";
 }
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>@ViewData["Title"]</h2>
         <a class="btn btn-add" href="Create">
-            <i class="bi bi-plus-circle"></i> 添加分组
+            <i class="bi bi-plus-circle"></i> 添加队列
         </a>
     </div>
 
@@ -27,7 +27,7 @@
                     <input type="text" class="form-control"
                            name="GroupName"
                            value="@Context.Request.Query["GroupName"]"
-                           placeholder="搜索事件分组名称...">
+                           placeholder="搜索队列名称...">
                 </div>
                 <div class="col-auto">
                     <button type="submit" class="btn btn-search">
@@ -49,8 +49,8 @@
                         <thead class="table-light">
                             <tr>
                                 <th>ID</th>
-                                <th>事件分组编码</th>
-                                <th>事件分组名称</th>
+                                <th>队列编码</th>
+                                <th>队列名称</th>
                                 <th>创建时间</th>
                                 <th>排序</th>
                                 <th>运行状态</th>
@@ -62,7 +62,13 @@
                             {
                                 <tr>
                                     <td>@item.Id</td>
-                                    <td><span class="badge bg-info">@item.GroupCode</span></td>
+                                    <td>
+                                        <span class="badge bg-info">@item.GroupCode</span>
+                                        @if (item.IsBuiltIn)
+                                        {
+                                            <span class="badge bg-secondary ms-1">内置</span>
+                                        }
+                                    </td>
                                     <td>@item.GroupName</td>
                                     <td>@item.CreatedTime</td>
                                     <td>@item.Sort</td>
@@ -102,19 +108,27 @@
                                             <a class="btn btn-table-action btn-view" title="查看" href="Detail?id=@item.Id">
                                                 <i class="bi bi-eye"></i>
                                             </a>
-                                            <a class="btn btn-table-action btn-edit" title="编辑" href="Edit?id=@item.Id">
-                                                <i class="bi bi-pencil"></i>
-                                            </a>
-                                            <button type="button"
-                                                    class="btn btn-table-action btn-delete"
-                                                    title="删除"
-                                                    data-bs-toggle="modal"
-                                                    data-bs-target="#deleteModal-@item.Id">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
+                                            @if (!item.IsBuiltIn)
+                                            {
+                                                <a class="btn btn-table-action btn-edit" title="编辑" href="Edit?id=@item.Id">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                            }
+                                            @if (!item.IsBuiltIn)
+                                            {
+                                                <button type="button"
+                                                        class="btn btn-table-action btn-delete"
+                                                        title="删除"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#deleteModal-@item.Id">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            }
                                         </div>
 
-                                        <!-- 删除确认模态框 -->
+                                        @if (!item.IsBuiltIn)
+                                        {
+                                            <!-- 删除确认模态框 -->
                                         <div class="modal fade" id="deleteModal-@item.Id" tabindex="-1">
                                             <div class="modal-dialog">
                                                 <div class="modal-content">
@@ -133,10 +147,11 @@
                                                         </form>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
+                                             </div>
+                                         </div>
+                                         }
+                                     </td>
+                                 </tr>
                             }
                         </tbody>
                     </table>

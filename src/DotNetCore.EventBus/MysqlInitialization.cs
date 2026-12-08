@@ -53,7 +53,10 @@ namespace DotNetCore.EventBus
             EnsureIndex($"{prefix}_eventbus_publish_message_record", "idx_event_name", false, "event_name", "created_time");
             EnsureIndex($"{prefix}_eventbus_publish_message_record", "idx_event_id", true, "event_id");
             EnsureIndex($"{prefix}_eventbus_publish_message_record", "idx_consume", false, "status", "event_code", "created_time");
+            EnsureIndex($"{prefix}_eventbus_publish_message_record", "idx_retry", false, "status", "next_retry_time");
             EnsureIndex($"{prefix}_eventbus_subscribe_message_record", "idx_event_id", false, "event_id", "event_name", "created_time");
+
+            await EnsureDefaultGroupAsync();
             _logger.LogDebug("初始化数据表完成");
 
             // // 初始化topic
@@ -68,6 +71,41 @@ namespace DotNetCore.EventBus
             {
                 _db.DbMaintenance.CreateIndex(tableName, columns, indexName, isUnique);
                 _logger.LogDebug($"创建索引：{tableName}.{indexName}");
+            }
+        }
+
+        /// <summary>
+        /// 确保内置默认队列列表存在且标记为不可删除
+        /// </summary>
+        private async Task EnsureDefaultGroupAsync()
+        {
+            const string defaultGroupCode = "default";
+            var group = await _db.Queryable<EventbusGroup>()
+                .Where(x => x.GroupCode == defaultGroupCode)
+                .FirstAsync();
+            if (group == null)
+            {
+                await _db.Insertable(new EventbusGroup
+                {
+                    Id = Guid.NewGuid().ToString("N"),
+                    GroupCode = defaultGroupCode,
+                    GroupName = "默认",
+                    Sort = 0,
+                    IsBuiltIn = true,
+                    CreatedBy = "system",
+                    CreatedName = "system",
+                    CreatedTime = DateTime.Now,
+                    Remark = "系统内置队列列表，不可删除",
+                }).ExecuteCommandAsync();
+                _logger.LogInformation("已创建内置队列列表：default（默认）");
+            }
+            else if (group.IsBuiltIn != true)
+            {
+                await _db.Updateable<EventbusGroup>()
+                    .SetColumns(x => x.IsBuiltIn == true)
+                    .Where(x=>x.Id == group.Id)
+                    .ExecuteCommandAsync();
+                _logger.LogInformation("已将队列列表 default 标记为内置");
             }
         }
     }

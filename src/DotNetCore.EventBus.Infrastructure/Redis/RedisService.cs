@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Configuration;
+﻿using DotNetCore.EventBus.Infrastructure.Cache;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using StackExchange.Redis;
 using System;
@@ -13,7 +14,10 @@ namespace DotNetCore.EventBus.Infrastructure.Redis
     /// <summary>
     /// Redis服务接口
     /// </summary>
-    public interface IRedisService
+    /// <summary>
+    /// Redis 服务同时承担缓存职责：已有的 GetAsync/SetAsync 即为缓存读写实现。
+    /// </summary>
+    public interface IRedisService : ICacheService
     {
         Task<T> GetAsync<T>(string key);
         Task SetAsync<T>(string key, T value, TimeSpan expiry);
@@ -79,6 +83,11 @@ namespace DotNetCore.EventBus.Infrastructure.Redis
             {
                 _logger.LogError(ex, "Redis设置数据失败 Key: {Key}", key);
             }
+        }
+
+        public Task RemoveAsync(string key)
+        {
+            return RemoveAsync(new[] { key });
         }
 
         public async Task<bool> RemoveAsync(params string[] keys)

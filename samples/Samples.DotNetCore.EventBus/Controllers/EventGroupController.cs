@@ -44,7 +44,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
 
         /// <summary>
-        /// 事件分组-首页
+        /// 队列列表-首页
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
@@ -65,6 +65,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     CreatedName = x.CreatedName,
                     CreatedTime = x.CreatedTime,
                     IsRunning = SqlFunc.IIF(x.IsRunning == true, true, false),
+                    IsBuiltIn = SqlFunc.IIF(x.IsBuiltIn == true, true, false),
                 })
                 .OrderByDescending(x => x.CreatedTime)
                 .ToPageListAsync(request.PageIndex, request.PageSize, total);
@@ -73,7 +74,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
 
         /// <summary>
-        /// 事件分组-启动消费
+        /// 队列列表-启动消费
         /// </summary>
         [HttpPost("Start")]
         public async Task<IActionResult> Start(string id)
@@ -105,7 +106,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
 
         /// <summary>
-        /// 事件分组-停止消费
+        /// 队列列表-停止消费
         /// </summary>
         [HttpPost("Stop")]
         public async Task<IActionResult> Stop(string id)
@@ -128,7 +129,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
 
         /// <summary>
-        /// 事件分组-运行日志
+        /// 队列列表-运行日志
         /// </summary>
         [HttpGet("Logs")]
         public async Task<IActionResult> Logs(string id)
@@ -154,7 +155,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
 
         /// <summary>
-        /// 事件分组-运行日志（轮询接口）
+        /// 队列列表-运行日志（轮询接口）
         /// </summary>
         [HttpGet("GetLogs")]
         public async Task<IActionResult> GetLogs(string groupCode, int take = 200)
@@ -172,7 +173,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
 
         /// <summary>
-        /// 事件分组-新增
+        /// 队列列表-新增
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
@@ -184,7 +185,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
 
         /// <summary>
-        /// 事件分组-新增
+        /// 队列列表-新增
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
@@ -213,7 +214,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
 
 
         /// <summary>
-        /// 事件分组-编辑
+        /// 队列列表-编辑
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
@@ -231,11 +232,16 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
+            if (model.IsBuiltIn == true)
+            {
+                TempData["Error"] = "默认队列不允许编辑";
+                return Redirect("Index");
+            }
             return View(model);
         }
 
         /// <summary>
-        /// 事件分组-编辑
+        /// 队列列表-编辑
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
@@ -251,6 +257,11 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .FirstAsync();
             if (model == null)
             {
+                return Redirect("Index");
+            }
+            if (model.IsBuiltIn == true)
+            {
+                TempData["Error"] = "默认队列不允许编辑";
                 return Redirect("Index");
             }
             if (string.IsNullOrEmpty(request.GroupCode))
@@ -285,7 +296,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
 
         /// <summary>
-        /// 事件分组-查看
+        /// 队列列表-查看
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
@@ -307,13 +318,26 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
 
         /// <summary>
-        /// 事件分组-删除
+        /// 队列列表-删除
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpPost("Delete")]
         public async Task<IActionResult> Delete(string id)
         {
+            var group = await _db.Queryable<EventbusGroup>()
+                .Where(x => x.Id == id)
+                .FirstAsync();
+            if (group == null)
+            {
+                TempData["Error"] = "分组不存在";
+                return Redirect("Index");
+            }
+            if (group.IsBuiltIn == true)
+            {
+                TempData["Error"] = "内置队列列表不允许删除";
+                return Redirect("Index");
+            }
             var result = await _db.Deleteable<EventbusGroup>(id).ExecuteCommandAsync();
             if (result <= 0)
             {

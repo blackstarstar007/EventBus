@@ -25,6 +25,12 @@
                 <dt class="col-sm-2">事件编码</dt>
                 <dd class="col-sm-10">@publish.EventCode</dd>
 
+                <dt class="col-sm-2">队列编码</dt>
+                <dd class="col-sm-10">@(string.IsNullOrEmpty(publish.GroupCode) ? "-" : publish.GroupCode)</dd>
+
+                <dt class="col-sm-2">队列名称</dt>
+                <dd class="col-sm-10">@(string.IsNullOrEmpty(publish.GroupName) ? "-" : publish.GroupName)</dd>
+
                 <dt class="col-sm-2">发布应用</dt>
                 <dd class="col-sm-10"><span class="badge bg-secondary">@publish.ClientId</span></dd>
 
@@ -46,6 +52,22 @@
 
                 <dt class="col-sm-2">重试次数</dt>
                 <dd class="col-sm-10">@(publish.TryCount ?? 0)</dd>
+
+                <dt class="col-sm-2">下次重试时间</dt>
+                <dd class="col-sm-10">
+                    @if (publish.NextRetryTime.HasValue)
+                    {
+                        <span>@publish.NextRetryTime</span>
+                        @if (publish.NextRetryTime.Value > DateTime.Now)
+                        {
+                            <span class="badge bg-warning text-dark ms-2">待重试</span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="text-muted">-</span>
+                    }
+                </dd>
 
                 <dt class="col-sm-2">认领令牌</dt>
                 <dd class="col-sm-10">

@@ -39,11 +39,22 @@ public class EventbusPublishMessageRecordResponse
     public string EventCode { get; set; }
 
     /// <summary>
+    /// 执行队列编码
+    /// </summary>
+    public string GroupCode { get; set; }
+
+    /// <summary>
+    /// 执行队列名称
+    /// </summary>
+    public string GroupName { get; set; }
+
+    /// <summary>
     /// Desc:事件名称
     /// Default:
     /// Nullable:False
     /// </summary>
     public string EventName { get; set; }
+
 
     /// <summary>
     /// Desc: 事件消息业务json数据
@@ -60,8 +71,7 @@ public class EventbusPublishMessageRecordResponse
     public int? Status { get; set; }
 
     /// <summary>
-    /// 重试次数
-    /// 默认3次
+    /// 已重试次数（首次处理及处理成功均为 0）
     /// </summary>
     public int? TryCount { get; set; } = 0;
 

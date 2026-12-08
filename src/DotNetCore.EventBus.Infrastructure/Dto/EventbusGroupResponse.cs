@@ -48,5 +48,10 @@ namespace DotNetCore.EventBus.Infrastructure.Dto
         /// 消费是否正在运行（运行时状态，非数据库字段）
         /// </summary>
         public bool IsRunning { get; set; }
+
+        /// <summary>
+        /// 是否内置队列列表（内置分组不允许删除）
+        /// </summary>
+        public bool IsBuiltIn { get; set; }
     }
 }

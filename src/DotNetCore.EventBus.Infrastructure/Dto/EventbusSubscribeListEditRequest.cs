@@ -8,7 +8,7 @@ namespace DotNetCore.EventBus.Infrastructure.Dto
         public string Id { get; set; }
 
         /// <summary>
-        /// 事件分组编码
+        /// 队列编码
         /// </summary>
         public string GroupCode { get; set; }
 

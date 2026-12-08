@@ -47,6 +47,18 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         public string EventName { get; set; }
 
         /// <summary>
+        /// 执行队列编码
+        /// </summary>
+        [SugarColumn(ColumnName = "group_code", IsNullable = true, Length = 50)]
+        public string GroupCode { get; set; }
+
+        /// <summary>
+        /// 执行队列名称
+        /// </summary>
+        [SugarColumn(ColumnName = "group_name", IsNullable = true, Length = 50)]
+        public string GroupName { get; set; }
+
+        /// <summary>
         /// 事件消息业务json数据
         /// </summary>
         [SugarColumn(ColumnName = "event_data", IsNullable = true, ColumnDataType = "text")]
@@ -59,7 +71,7 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         public int? Status { get; set; }
 
         /// <summary>
-        /// 重试次数，默认3次
+        /// 已重试次数（首次处理及处理成功均为 0，每发起一次重试 +1）
         /// </summary>
         [SugarColumn(ColumnName = "try_count", IsNullable = true)]
         public int? TryCount { get; set; } = 0;
@@ -107,9 +119,9 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         public DateTime? ProcessedTime { get; set; }
 
         /// <summary>
-        /// 下次执行时间
+        /// 下次重试时间（为空表示无需重试）
         /// </summary>
-        [SugarColumn(ColumnName = "next_retry_ime", IsNullable = true)]
+        [SugarColumn(ColumnName = "next_retry_time", IsNullable = true)]
         public DateTime? NextRetryTime { get; set; }
 
     }

@@ -18,6 +18,11 @@ namespace DotNetCore.EventBus.Infrastructure.Redis
             return Task.CompletedTask;
         }
 
+        public Task RemoveAsync(string key)
+        {
+            return Task.CompletedTask;
+        }
+
         public Task<bool> RemoveAsync(params string[] keys)
         {
             return Task.FromResult(false);

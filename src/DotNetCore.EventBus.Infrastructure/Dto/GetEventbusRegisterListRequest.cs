@@ -18,7 +18,7 @@ public class GetEventbusRegisterListRequest : BasePaging
     public string EventName { get; set; }
 
     /// <summary>
-    /// 事件分组编码
+    /// 队列编码
     /// </summary>
     public string GroupCode { get; set; }
 }
@@ -57,14 +57,14 @@ public class QueryEventbusRegisterListResponse
     public string EventParams { get; set; }
 
     /// <summary>
-    /// Desc:事件分组编码
+    /// Desc:队列编码
     /// Default:
     /// Nullable:True
     /// </summary>
     public string GroupCode { get; set; }
 
     /// <summary>
-    /// Desc:事件分组名称
+    /// Desc:队列名称
     /// Default:
     /// Nullable:True
     /// </summary>

@@ -16,7 +16,9 @@ namespace DotNetCore.EventBus.Host;
         public static IServiceCollection AddMonitorService(this IServiceCollection service)
         {
             service.AddSingleton<IGroupConsumerManager, GroupConsumerManager>();
+            service.AddSingleton<IRetryPolicy, RetryPolicy>();
             service.AddHostedService<MonitorService>();
+            service.AddHostedService<RetryDispatchService>();
             // service.AddHostedService<MonitorCompensateService>();
             service.AddSingleton<IProcessorFacotory, DefaultProcessorFacotory>();
             service.AddSingleton<IProcessor, DefaultProcessor>();

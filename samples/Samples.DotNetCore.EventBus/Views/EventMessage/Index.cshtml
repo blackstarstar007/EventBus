@@ -6,6 +6,9 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>@ViewData["Title"]</h2>
         <div>
+            <button type="button" class="btn btn-save" id="batchRetryBtn">
+                <i class="bi bi-arrow-repeat"></i> 批量重试
+            </button>
             <a class="btn btn-view" href="SubscribeRecords">
                 <i class="bi bi-list-check"></i> 订阅执行记录
             </a>
@@ -76,10 +79,13 @@
                     <table class="table table-hover">
                         <thead class="table-light">
                             <tr>
+                                <th><input type="checkbox" id="selectAll" title="全选/全不选" /></th>
                                 <th>事件id</th>
                                 <th>事件名称</th>
                                 <th>发布应用</th>
                                 <th>业务编号</th>
+                                <th>队列编码</th>
+                                <th>队列名称</th>
                                 <th>状态</th>
                                 <th>重试次数</th>
                                 <th>执行记录</th>
@@ -91,6 +97,7 @@
                             @foreach (var item in Model.Page.Items)
                             {
                                 <tr>
+                                    <td><input type="checkbox" class="msg-checkbox" value="@item.Id" /></td>
                                     <td><span class="text-muted small">@item.EventId</span></td>
                                     <td>
                                         <span class="badge bg-info">@item.EventName</span>
@@ -101,6 +108,8 @@
                                     </td>
                                     <td><span class="badge bg-secondary">@item.ClientId</span></td>
                                     <td><span class="text-muted small">@item.BizNo</span></td>
+                                    <td>@(string.IsNullOrEmpty(item.GroupCode) ? "-" : item.GroupCode)</td>
+                                    <td>@(string.IsNullOrEmpty(item.GroupName) ? "-" : item.GroupName)</td>
                                     <td>
                                         @if (item.Status == (int)EventStatusEnums.Successed)
                                         {
@@ -241,9 +250,45 @@
     </div>
 </div>
 
+<!-- 批量重试表单（由脚本动态填充勾选的消息id） -->
+<form id="batchRetryForm" method="post" action="BatchRetry"></form>
+
 @section Scripts {
     <script>
         (function () {
+            var batchBtn = document.getElementById('batchRetryBtn');
+            var selectAll = document.getElementById('selectAll');
+            var checkboxes = Array.prototype.slice.call(document.querySelectorAll('.msg-checkbox'));
+
+            if (selectAll) {
+                selectAll.addEventListener('change', function () {
+                    checkboxes.forEach(function (box) { box.checked = selectAll.checked; });
+                });
+            }
+
+            if (batchBtn) {
+                batchBtn.addEventListener('click', function () {
+                    var selected = checkboxes.filter(function (box) { return box.checked; }).map(function (box) { return box.value; });
+                    if (!selected.length) {
+                        alert('请先勾选要重试的消息');
+                        return;
+                    }
+                    if (!confirm('确定要批量重试选中的 ' + selected.length + ' 条消息吗？')) {
+                        return;
+                    }
+                    var form = document.getElementById('batchRetryForm');
+                    form.innerHTML = '';
+                    selected.forEach(function (id) {
+                        var input = document.createElement('input');
+                        input.type = 'hidden';
+                        input.name = 'ids';
+                        input.value = id;
+                        form.appendChild(input);
+                    });
+                    form.submit();
+                });
+            }
+
             var modalEl = document.getElementById('eventDataModal');
             var modal = new bootstrap.Modal(modalEl);
             var nameEl = document.getElementById('eventDataName');

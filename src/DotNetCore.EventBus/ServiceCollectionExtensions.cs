@@ -1,6 +1,7 @@
 ﻿using DotNetCore.EventBus.Default;
 using DotNetCore.EventBus.Host;
 using DotNetCore.EventBus.Infrastructure.Abstractions;
+using DotNetCore.EventBus.Infrastructure.Cache;
 using DotNetCore.EventBus.Infrastructure.Http;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Redis;
@@ -48,7 +49,19 @@ namespace DotNetCore.EventBus
             {
                 throw new ArgumentNullException("EventBus配置不能为空");
             }
-            
+
+            // 缓存实现随队列模式切换：Redis 模式复用已有的 IRedisService 缓存实现，
+            // 其余（默认数据库）模式使用进程内内存缓存。
+            if (string.Equals(options.Provider, "Redis", StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(configuration["Redis:ConnectionString"]))
+            {
+                services.AddSingleton<ICacheService>(sp => sp.GetRequiredService<IRedisService>());
+            }
+            else
+            {
+                services.AddSingleton<ICacheService, MemoryCacheService>();
+            }
+
             // 必须将发布者和消费者注册为单例或作用域（视具体实现而定）
             switch (options.Provider.ToLower())
             {
