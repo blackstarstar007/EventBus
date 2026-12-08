@@ -1,0 +1,127 @@
+# EventBus 一键启动编排：EventBus API + MySQL + Redis
+#
+# 使用步骤：
+#   1. 复制 .env.example 为 .env，按需修改配置（务必修改密码）
+#   2. docker compose up -d
+#   3. 浏览器访问 http://localhost:${EVENTBUS_PORT:-8080} （默认账号见 .env 中 EVENTBUS_USERNAME/PASSWORD）
+#
+# 说明：
+#   - 直接使用已构建镜像；如需本地重新构建，注释掉 image，启用 build 段。
+#   - EventBus 的表结构由程序启动时 CodeFirst 自动创建（数据库由 MYSQL_DATABASE 自动创建）。
+#   - Redis 默认作为队列使用（EVENTBUS_PROVIDER=Redis）；改为 Default 即使用数据库队列。
+#   - 所有业务配置均通过环境变量注入，无需修改容器内文件。
+
+services:
+  eventbus-api:
+    image: registry.cn-hangzhou.aliyuncs.com/blackstarstar007/eventbus:latest
+    # 如需本地构建，改为使用下面两行并注释掉上面的 image：
+    # build:
+    #   context: .
+    #   dockerfile: samples/Samples.DotNetCore.EventBus/Dockerfile
+    container_name: eventbus-api
+    restart: unless-stopped
+    ports:
+      - "${EVENTBUS_PORT:-8080}:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:80
+      - TZ=Asia/Shanghai
+      # 数据库（EventBus 表结构启动时自动创建，Database 需提前存在，由 MYSQL_DATABASE 创建）
+      - "Mysql__ConnectionString=Server=mysql-db;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD};SSL Mode=None;"
+      # Redis（队列模式必填；密码需与 redis 服务一致）
+      - "Redis__ConnectionString=redis:6379,abortConnect=false,password=${REDIS_PASSWORD},defaultDatabase=0"
+      # EventBus 业务配置 ------------------------------------------------------
+      - "EventBus__Provider=${EVENTBUS_PROVIDER:-Redis}"          # Default 或 Redis
+      - "EventBus__Prefix=${EVENTBUS_PREFIX:-net}"                # 表名前缀 + Redis Key 前缀
+      - "EventBus__RetryIntervals=${EVENTBUS_RETRY_INTERVALS:-5,10,30}"  # 重试间隔（分钟），数量即重试次数
+      - "EventBus__ValidateSign=${EVENTBUS_VALIDATE_SIGN:-false}"
+      # 后台登录账号（Basic Auth）
+      - "EventBus__Username=${EVENTBUS_USERNAME:-admin}"
+      - "EventBus__Password=${EVENTBUS_PASSWORD:-admin123}"
+      - "EventBus__DisplayName=${EVENTBUS_DISPLAY_NAME:-管理员}"
+      # 事件总线默认应用信息
+      - "AppSettings__ClientId=${APP_CLIENT_ID:-dotnet.eventbus}"
+      - "AppSettings__ClientName=${APP_CLIENT_NAME:-事件总线}"
+      - "AppSettings__ClientSecret=${APP_CLIENT_SECRET:-change-me}"
+      # 日志
+      - "Logging__LogLevel__Default=${LOG_LEVEL:-Information}"
+      - "Logging__LogLevel__Microsoft=${LOG_LEVEL_MICROSOFT:-Warning}"
+    volumes:
+      - eventbus-logs:/app/logs
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - eventbus-network
+    healthcheck:
+      # 通过 TCP 探测 80 端口（容器内使用 bash 的 /dev/tcp，无需 curl）
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/80' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  mysql-db:
+    image: mysql:8.0
+    container_name: mysql-db
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DATABASE}
+      - MYSQL_USER=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - TZ=Asia/Shanghai
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 如需自定义 MySQL 配置，取消下面注释并放置对应文件：
+      # - ./docker/mysql/conf.d:/etc/mysql/conf.d:ro
+    networks:
+      - eventbus-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
+
+  redis:
+    image: redis:7-alpine
+    container_name: eventbus-redis
+    restart: unless-stopped
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - TZ=Asia/Shanghai
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - eventbus-network
+    command: ["sh", "-c", "redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  eventbus-network:
+    driver: bridge
+    name: eventbus-network
+
+volumes:
+  mysql-data:
+    driver: local
+  redis-data:
+    driver: local
+  eventbus-logs:
+    driver: local

@@ -183,6 +183,35 @@ dotnet run --project samples/Samples.DotNetCore.EventBus
 
 启动后访问控制台输出的地址，默认进入「总概览」页面。
 
+### Docker 一键启动（EventBus + MySQL + Redis）
+
+仓库根目录提供 `docker-compose.yml` 与 `.env.example`，默认使用已构建镜像 `registry.cn-hangzhou.aliyuncs.com/blackstarstar007/eventbus:latest`。
+
+```bash
+# 1. 准备配置（务必修改密码）
+cp .env.example .env
+
+# 2. 一键启动
+docker compose up -d
+
+# 3. 查看日志 / 停止
+docker compose logs -f eventbus-api
+docker compose down
+```
+
+默认访问 `http://localhost:8080`（端口由 `EVENTBUS_PORT` 控制），登录账号见 `EVENTBUS_USERNAME` / `EVENTBUS_PASSWORD`。
+
+| 环境变量 | 说明 |
+| --- | --- |
+| `EVENTBUS_PROVIDER` | 队列模式：`Redis`（默认，Redis 队列）或 `Default`（数据库队列） |
+| `EVENTBUS_PREFIX` | 表名前缀，同时作为 Redis Key 前缀 |
+| `EVENTBUS_RETRY_INTERVALS` | 重试间隔（分钟，逗号分隔），数量即重试次数 |
+| `MYSQL_*` | MySQL 数据库、账号密码（表结构由程序启动时自动创建） |
+| `REDIS_PASSWORD` | Redis 密码，需与 `Redis__ConnectionString` 一致 |
+| `APP_CLIENT_SECRET` / `EVENTBUS_USERNAME` / `EVENTBUS_PASSWORD` | 应用密钥与后台登录账号 |
+
+> 配置均通过环境变量注入，可直接修改 `.env` 后 `docker compose up -d` 生效，无需改动镜像内文件。
+
 ---
 
 ## 管理后台页面
