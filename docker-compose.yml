@@ -31,7 +31,7 @@ services:
       # # Redis（队列模式必填；密码需与 redis 服务一致）
       # - "Redis__ConnectionString=redis:6379,abortConnect=false,password=${REDIS_PASSWORD},defaultDatabase=0"
       # EventBus 业务配置 ------------------------------------------------------
-      - "EventBus__Provider=${EVENTBUS_PROVIDER:-Redis}"                  # Default 或 Redis
+      - "EventBus__Provider=${EVENTBUS_PROVIDER:-Default}"                # Default 或 Redis
       - "EventBus__Prefix=${EVENTBUS_PREFIX:-netcore}"                    # 表名前缀 + Redis Key 前缀
       - "EventBus__RetryIntervals=${EVENTBUS_RETRY_INTERVALS:-5,10,30}"   # 重试间隔（分钟），数量即重试次数
       - "EventBus__ValidateSign=${EVENTBUS_VALIDATE_SIGN:-true}"          # 是否校验发布消息签名
