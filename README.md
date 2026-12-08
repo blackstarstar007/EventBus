@@ -4,6 +4,10 @@
 
 核心思路：**分组（Group）→ 事件注册（Register）→ 事件订阅（Subscribe）→ 发布消息（Publish）→ 分应用消费（Consume）**。消息消费支持手动启动/停止、运行状态落库、运行日志入库，并可在后台页面查看统计与运行情况。
 
+## 架构图
+
+![EventBus 架构图](docs/eventbus-architecture.png)
+
 ---
 
 ## 功能特性
