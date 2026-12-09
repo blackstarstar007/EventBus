@@ -117,4 +117,9 @@ public class EventbusPublishMessageRecordResponse
     /// Nullable:True
     /// </summary>
     public DateTime? CreatedTime { get; set; }
+
+    /// <summary>
+    /// 执行完成时间
+    /// </summary>
+    public DateTime? ProcessedTime { get; set; }
 }

@@ -336,10 +336,12 @@ public class DefaultProcessor : IProcessor
                 }
             }
 
+            var processedTime = DateTime.Now;
             var updateable = _db.CopyNew().Updateable<EventbusPublishMessageRecord>()
                 .SetColumns(x => x.Status == (int)status)
                 .SetColumns(x => x.ClaimToken == "")
-                .SetColumns(x => x.ClaimExpireTime == null);
+                .SetColumns(x => x.ClaimExpireTime == null)
+                .SetColumns(x => x.ProcessedTime == processedTime);
             if (nextRetryTime.HasValue)
             {
                 var scheduleAt = nextRetryTime.Value;

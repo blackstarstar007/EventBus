@@ -60,6 +60,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     CreatedBy = x.CreatedBy,
                     CreatedName = x.CreatedName,
                     CreatedTime = x.CreatedTime,
+                    ProcessedTime = x.ProcessedTime,
                     SubscribeRecordCount = SqlFunc.Subqueryable<EventbusSubscribeMessageRecord>()
                         .Where(s => s.EventId == x.EventId)
                         .Count(),
@@ -185,33 +186,6 @@ namespace Samples.DotNetCore.EventBus.Controllers
             //     return Redirect("Index");
             // }
             TempData["Success"] = "消息已发布";
-            return Redirect("Index");
-        }
-
-        /// <summary>
-        /// 删除消息及其订阅执行记录
-        /// </summary>
-        [HttpPost("Delete")]
-        public async Task<IActionResult> Delete(string id)
-        {
-            if (string.IsNullOrEmpty(id))
-            {
-                return Redirect("Index");
-            }
-            var record = await _db.Queryable<EventbusPublishMessageRecord>()
-                .Where(x => x.Id == id)
-                .FirstAsync();
-            if (record == null)
-            {
-                return Redirect("Index");
-            }
-            await _db.Deleteable<EventbusSubscribeMessageRecord>()
-                .Where(x => x.EventId == record.EventId)
-                .ExecuteCommandAsync();
-            await _db.Deleteable<EventbusPublishMessageRecord>()
-                .Where(x => x.Id == id)
-                .ExecuteCommandAsync();
-            TempData["Success"] = "消息已删除";
             return Redirect("Index");
         }
 

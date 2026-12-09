@@ -47,13 +47,13 @@ namespace DotNetCore.EventBus.Infrastructure.Models
         public string EventName { get; set; }
 
         /// <summary>
-        /// 执行队列编码
+        /// 事件分组编码
         /// </summary>
         [SugarColumn(ColumnName = "group_code", IsNullable = true, Length = 50)]
         public string GroupCode { get; set; }
 
         /// <summary>
-        /// 执行队列名称
+        /// 事件分组名称
         /// </summary>
         [SugarColumn(ColumnName = "group_name", IsNullable = true, Length = 50)]
         public string GroupName { get; set; }
