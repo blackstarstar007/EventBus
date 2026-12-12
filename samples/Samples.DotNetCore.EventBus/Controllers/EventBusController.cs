@@ -406,6 +406,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     CreatedBy = x.CreatedBy,
                     CreatedName = x.CreatedName,
                     CreatedTime = x.CreatedTime,
+                    ProcessedTime = x.ProcessedTime,
                 })
                 .OrderByDescending(x => x.CreatedTime)
                 .ToPageListAsync(request.PageIndex, request.PageSize, total);
@@ -444,6 +445,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     CreatedBy = x.CreatedBy,
                     CreatedName = x.CreatedName,
                     CreatedTime = x.CreatedTime,
+                    ProcessedTime = x.ProcessedTime,
                 }).FirstAsync();
 
             return result.SetSuccess(data);

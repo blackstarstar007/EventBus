@@ -99,6 +99,18 @@
                 <dt class="col-sm-2">创建时间</dt>
                 <dd class="col-sm-10">@publish.CreatedTime</dd>
 
+                <dt class="col-sm-2">执行完成时间</dt>
+                <dd class="col-sm-10">
+                    @if (publish.ProcessedTime.HasValue)
+                    {
+                        <span>@publish.ProcessedTime</span>
+                    }
+                    else
+                    {
+                        <span class="text-muted">-</span>
+                    }
+                </dd>
+
                 <dt class="col-sm-2">事件数据</dt>
                 <dd class="col-sm-10">
                     <div class="d-flex justify-content-end mb-1">
