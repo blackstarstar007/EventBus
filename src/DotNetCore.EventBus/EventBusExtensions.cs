@@ -6,6 +6,7 @@ using DotNetCore.EventBus.Infrastructure.Http;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Redis;
 using DotNetCore.EventBus.Infrastructure.Sqlsugar;
+using DotNetCore.EventBus.Kafka;
 using DotNetCore.EventBus.Redis;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,7 +56,17 @@ namespace DotNetCore.EventBus
                     services.AddSingleton<IQueueConsumer, RedisQueueConsumer>();
                     break;
                 case "kafka":
-                    //services.AddKafkaEventBus(options); // 扩展方法在 Kafka 项目中
+                    var kafkaSection = configuration.GetSection("Kafka");
+                    var kafkaOptions = kafkaSection.Get<KafkaOptions>();
+                    if (kafkaOptions == null || string.IsNullOrWhiteSpace(kafkaOptions.BootstrapServers))
+                    {
+                        throw new InvalidOperationException("Kafka 队列模式需要配置 Kafka:BootstrapServers");
+                    }
+                    KafkaClientConfigBuilder.Validate(kafkaOptions);
+                    services.Configure<KafkaOptions>(kafkaSection);
+                    services.AddSingleton<IKafkaTopicAdmin, KafkaTopicAdmin>();
+                    services.AddSingleton<IQueueProducer, KafkaQueueProducer>();
+                    services.AddSingleton<IQueueConsumer, KafkaQueueConsumer>();
                     break;
                 case "default":
                 default:

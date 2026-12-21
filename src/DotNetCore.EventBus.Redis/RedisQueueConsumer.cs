@@ -79,19 +79,30 @@ public class RedisQueueConsumer : IQueueConsumer
     {
         try
         {
-            var message = JsonSerializer.Deserialize<RedisQueueMessage>(payload.ToString());
+            var message = JsonSerializer.Deserialize<QueueMessage>(payload.ToString());
             if (message != null && !string.IsNullOrEmpty(message.EventId))
             {
-                results.Add(new ConsumerResult
+                if (!message.IsSupportedBy(_options.MessageVersion))
                 {
-                    EventId = message.EventId,
-                    Topic = message.EventCode,
-                    Message = message.EventData,
-                    ReceiptHandle = payload.ToString(),
-                });
-                return;
+                    _logger.LogWarning("Redis 队列消息版本不受支持，Version：{Version}，当前最高支持版本：{MaxVersion}，EventId：{EventId}",
+                        message.Version, QueueMessage.NormalizeVersion(_options.MessageVersion), message.EventId);
+                }
+                else
+                {
+                    results.Add(new ConsumerResult
+                    {
+                        EventId = message.EventId,
+                        Topic = message.EventCode,
+                        Message = message.EventData,
+                        ReceiptHandle = payload.ToString(),
+                    });
+                    return;
+                }
             }
-            _logger.LogWarning("Redis 队列消息格式不正确，payload：{Payload}", payload.ToString());
+            else
+            {
+                _logger.LogWarning("Redis 队列消息格式不正确，payload：{Payload}", payload.ToString());
+            }
         }
         catch (Exception ex)
         {

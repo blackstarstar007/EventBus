@@ -391,7 +391,7 @@ docker compose down
 - `Nullable` 在不同工程配置不同（核心工程开启、Infrastructure 与示例工程关闭）；改动前先看所在 `.csproj`。
 - `GlobalExceptionFilter` 当前未在 `samples/.../Program.cs` 中注册；如果新增代码依赖它统一处理业务异常，必须先注册或改为显式返回错误，不要假定已生效。
 - 示例项目 `appsettings.Development.json` 可能包含真实连接串或密码；任何输出与提交都不得复制，使用占位符。
-- `Kafka`、`Dashboard` 为占位工程；在需求明确前不要在其上扩展功能。
+- `Kafka` 队列已实现（生产者写 Topic、消费者按分组独立消费组 + 手动提交 offset）；`Dashboard` 仍为占位工程，在需求明确前不要在其上扩展功能。
 - 多实例并发路径必须保持原子性（例如条件更新认领、确认后删除等），新增类似逻辑不得退化为“先查后改”。
 
 ## 12. 完成后检查清单
