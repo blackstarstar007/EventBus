@@ -1,4 +1,4 @@
-# EventBus 一键启动编排：EventBus API + MySQL + Redis
+# EventBus 一键启动编排：EventBus API + MySQL + Redis + Kafka
 #
 # 使用步骤：
 #   1. 复制 .env.example 为 .env，按需修改配置（务必修改密码）
@@ -9,7 +9,8 @@
 #   - 直接使用已构建镜像；如需本地重新构建，注释掉 image，启用 build 段。
 #   - EventBus 的表结构由程序启动时 CodeFirst 自动创建（数据库由 MYSQL_DATABASE 自动创建）。
 #   - Redis 默认作为队列使用（EVENTBUS_PROVIDER=Redis）；改为 Default 即使用数据库队列。
-#   - Kafka 模式需将 Kafka__BootstrapServers 指向外部可访问的 Kafka Broker（本编排未内置 Kafka）。
+#   - Kafka 默认启用，容器内通过 kafka:9092 访问；宿主机客户端通过 localhost:9094 访问。
+#   - 使用 Kafka 队列时设置 EVENTBUS_PROVIDER=Kafka。
 #   - 所有业务配置均通过环境变量注入，无需修改容器内文件。
 
 services:
@@ -31,8 +32,8 @@ services:
       - "Mysql__ConnectionString=Server=mysql-db;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD};SSL Mode=None;"
       # # Redis（队列模式必填；密码需与 redis 服务一致）
       # - "Redis__ConnectionString=redis:6379,abortConnect=false,password=${REDIS_PASSWORD},defaultDatabase=0"
-      # # Kafka（Kafka 模式必填；指向外部可访问的 Kafka Broker）
-      # - "Kafka__BootstrapServers=${KAFKA_BOOTSTRAP_SERVERS}"
+      # Kafka（容器内服务地址）
+      - "Kafka__BootstrapServers=${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}"
       # - "Kafka__GroupId=${KAFKA_GROUP_ID:-eventbus}"
       # - "Kafka__TopicPrefix=${EVENTBUS_PREFIX:-netcore}"
       # - "Kafka__EnableAuth=${KAFKA_ENABLE_AUTH:-false}"
@@ -58,6 +59,8 @@ services:
       - eventbus-logs:/app/logs
     depends_on:
       mysql-db:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
       # redis:
       #   condition: service_healthy
@@ -100,6 +103,37 @@ services:
       - --collation-server=utf8mb4_unicode_ci
       - --default-authentication-plugin=mysql_native_password
 
+  kafka:
+    image: apache/kafka:3.9.1
+    container_name: eventbus-kafka
+    restart: unless-stopped
+    ports:
+      - "${KAFKA_PORT:-9094}:9094"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://${KAFKA_ADVERTISED_HOST:-localhost}:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    networks:
+      - eventbus-network
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
   # redis:
   #   image: redis:7-alpine
   #   container_name: eventbus-redis
@@ -132,4 +166,6 @@ volumes:
   # redis-data:
   #   driver: local
   eventbus-logs:
+    driver: local
+  kafka-data:
     driver: local
