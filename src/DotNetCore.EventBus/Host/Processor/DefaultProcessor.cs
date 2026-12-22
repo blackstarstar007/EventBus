@@ -107,7 +107,7 @@ public class DefaultProcessor : IProcessor
                     SubscribeClientId = subscribeEvent.ClientId,
                     EventId = eventId,
                     EventCode = eventCode,
-                    EventName = string.Empty,
+                    EventName = subscribeEvent.EventName,
                     Status = (int)EventStatusEnums.Successed,
                     RequestUrl = apiUrl,
                     RequestContent = value,
@@ -130,10 +130,14 @@ public class DefaultProcessor : IProcessor
                         // 最新的请求内容
                         eventbusSubscribeMessageRecord.RequestContent = value;
                     }
-                    var result = await _flurlHttpClient.PostJson(apiUrl, value, isValidToken, token);
+                    // 订阅方配置的 ApiTimeout 单位为毫秒，转换为秒；未配置时沿用默认 10 秒
+                    var timeoutSeconds = subscribeEvent.ApiTimeout is > 0
+                        ? Math.Max(1, (int)Math.Ceiling(subscribeEvent.ApiTimeout.Value / 1000d))
+                        : 10;
+                    var result = await _flurlHttpClient.PostJson(apiUrl, value, isValidToken, token, null, timeoutSeconds);
                     eventbusSubscribeMessageRecord.ResponseStatus = result!.StatusCode;
                     eventbusSubscribeMessageRecord.ResponseContent = result!.Content;
-                    if (result?.StatusCode == (int)HttpStatusCode.OK)
+                    if (result.StatusCode >= 200 && result.StatusCode < 300)
                     {
                         _logger.LogDebug("【事件总线】，事件Id：{@eventId}，事件编码：{@eventCode}，订阅者：{@clientId}，执行回调【{@apiUrl}】成功", eventId, eventCode, clientId, apiUrl);
                     }

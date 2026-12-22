@@ -12,6 +12,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
     [Route("[controller]")]
     public class EventbusConfigController : Controller
     {
+        /*
         private static readonly string[] ProviderOptions = new[] { "Default", "Redis", "Kafka" };
 
         private readonly ISqlSugarClient _db;
@@ -239,5 +240,6 @@ namespace Samples.DotNetCore.EventBus.Controllers
             var parts = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             return parts.Length > 0 && parts.All(x => int.TryParse(x, out var seconds) && seconds > 0);
         }
+        */
     }
 }

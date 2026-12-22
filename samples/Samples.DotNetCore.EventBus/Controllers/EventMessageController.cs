@@ -95,6 +95,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// <summary>
         /// 新增消息
         /// </summary>
+        /*
         [HttpGet("Create")]
         public async Task<IActionResult> Create()
         {
@@ -188,6 +189,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             TempData["Success"] = "消息已发布";
             return Redirect("Index");
         }
+        */
 
         /// <summary>
         /// 发布消息详情及分页查看订阅执行记录
@@ -430,6 +432,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             return map;
         }
 
+        /*
         private async Task<IActionResult> CreateErrorAsync(string error, EventMessageCreateRequest request)
         {
             await LoadRegisterEventsAsync(request.EventName);
@@ -454,5 +457,6 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .ToListAsync();
             ViewBag.SelectedClientId = selectedClientId;
         }
+        */
     }
 }

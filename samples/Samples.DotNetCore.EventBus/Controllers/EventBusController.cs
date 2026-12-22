@@ -45,11 +45,13 @@ namespace Samples.DotNetCore.EventBus.Controllers
             _queueProducer = queueProducer;
         }
 
+        /*
         [HttpGet("Index")]
         public IActionResult Index()
         {
             return View();
         }
+        */
 
         /// <summary>
         /// 注册事件
@@ -81,7 +83,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 CreatedTime = DateTime.Now,
             };
             var res = await _db.Insertable<EventbusRegisterList>(model).ExecuteCommandAsync();
-            if (res < 0)
+            if (res <= 0)
             {
                 throw new BusOperationException("注册事件失败");
             }
@@ -99,16 +101,33 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
+        /*
         [HttpPost("DeleteEventAsync")]
         public async Task<ResultMessage<bool>> DeleteEventAsync([FromBody] DeleteEventBusRegisterRequest request)
         {
             var result = new ResultMessage<bool>();
             _logger.LogInformation("【事件总线】，删除注册事件，{@request}", request);
+            if (string.IsNullOrWhiteSpace(request.Id))
+            {
+                throw new BusOperationException("事件Id不能为空");
+            }
+            var isExists = await _db.Queryable<EventbusRegisterList>()
+                .Where(x => x.Id == request.Id)
+                .AnyAsync();
+            if (!isExists)
+            {
+                throw new BusOperationException("注册事件不存在");
+            }
             var res = await _db.Deleteable<EventbusRegisterList>().Where(x => x.Id == request.Id).ExecuteCommandAsync();
+            if (res <= 0)
+            {
+                throw new BusOperationException("删除注册事件失败");
+            }
             // var topicName = $"{_kafkaOptions.Value.TopicPrefix}_{request.EventName}";
             // await _kafkaConsumerClient.DeleteTopics(new List<string>() { topicName });
             return result.SetSuccess(true);
         }
+        */
 
         /// <summary>
         /// 获取注册事件列表
@@ -192,7 +211,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     CreatedTime = DateTime.Now,
                 };
                 var res = await _db.Insertable<EventbusSubscribeList>(model).ExecuteCommandAsync();
-                if (res < 0)
+                if (res <= 0)
                 {
                     throw new BusOperationException("新增订阅失败");
                 }
@@ -213,7 +232,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                      .SetColumns(x => x.ModifiedTime == DateTime.Now)
                      .Where(x => x.Id == request.Id)
                      .ExecuteCommandAsync();
-                if (res < 0)
+                if (res <= 0)
                 {
                     throw new BusOperationException("修改订阅失败");
                 }
@@ -236,7 +255,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             var res = await _db.Deleteable<EventbusSubscribeList>()
                 .Where(x => x.Id == request.Id)
                 .ExecuteCommandAsync();
-            if (res < 0)
+            if (res <= 0)
             {
                 throw new BusOperationException("取消订阅失败");
             }
@@ -421,6 +440,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// 获取消息详情
         /// </summary>
         /// <returns></returns>
+        /*
         [HttpGet("GetEventPublishMessageRecordDetailAsync")]
         public async Task<ResultMessage<EventbusPublishMessageRecordResponse>> GetEventPublishMessageRecordDetailAsync([FromQuery] string id)
         {
@@ -450,6 +470,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
 
             return result.SetSuccess(data);
         }
+        */
 
         /// <summary>
         /// 获取订阅者执行记录列表
@@ -497,6 +518,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// 获取订阅者执行记录详情
         /// </summary>
         /// <returns></returns>
+        /*
         [HttpGet("GetEventSubscribeMessageRecordDetailAsync")]
         public async Task<ResultMessage<EventbusSubscribeMessageRecordResponse>> GetEventSubscribeMessageRecordDetailAsync([FromQuery] string id)
         {
@@ -525,6 +547,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
 
             return result.SetSuccess(data);
         }
+        */
 
         /// <summary>
         /// 校验发布消息签名：MD5(事件数据参数按key排序拼接 key=value&amp;... + 应用密钥)

@@ -289,7 +289,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             // 订阅应用固定为外部应用，与创建逻辑保持一致
             model.ClientType = (int)ClientTypeEnums.External;
             model.ClientId = request.ClientId;
-            model.AuthType = request.AuthType ?? 0;
+            model.AuthType = request.AuthType ?? (int)EventbusAuthType.SignMd5;
             model.TokenUrl = request.TokenUrl?.Trim();
             model.ApiUrl = request.ApiUrl?.Trim();
             model.TokenCacheDuration = request.TokenCacheDuration ?? 86400M;

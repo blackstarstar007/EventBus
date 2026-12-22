@@ -150,7 +150,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
 
             var model = new EventbusPublishMessageRecord
             {
-                Id = Guid.NewGuid().ToString("N"),
+                Id = IdGenerateExtension.NewSequentialGuid(),
                 ClientId = request.ClientId,
                 BizNo = request.BizNo?.Trim(),
                 EventId = eventId,

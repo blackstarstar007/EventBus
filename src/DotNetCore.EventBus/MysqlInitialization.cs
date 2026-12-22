@@ -1,4 +1,5 @@
-﻿using DotNetCore.EventBus.Infrastructure.Models;
+﻿using DotNetCore.EventBus.Infrastructure.IdGenerate;
+using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -107,7 +108,7 @@ namespace DotNetCore.EventBus
             {
                 await _db.Insertable(new EventbusGroup
                 {
-                    Id = Guid.NewGuid().ToString("N"),
+                    Id = IdGenerateExtension.NewSequentialGuid(),
                     GroupCode = defaultGroupCode,
                     GroupName = "默认",
                     Sort = 0,

@@ -1,4 +1,5 @@
 ﻿using DotNetCore.EventBus.Infrastructure.Dto;
+using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Paged;
@@ -179,9 +180,27 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpPost("Create")]
         public async Task<IActionResult> Create([FromForm] EventbusGroupCreateRequest request)
         {
+            if (string.IsNullOrWhiteSpace(request.GroupCode))
+            {
+                ViewData["Error"] = "分组编码不能为空";
+                return View();
+            }
+            if (string.IsNullOrWhiteSpace(request.GroupName))
+            {
+                ViewData["Error"] = "分组名称不能为空";
+                return View();
+            }
+            var isExists = await _db.Queryable<EventbusGroup>()
+                .Where(x => x.GroupCode == request.GroupCode)
+                .AnyAsync();
+            if (isExists)
+            {
+                ViewData["Error"] = "分组编码已存在";
+                return View();
+            }
             var model = new EventbusGroup
             {
-                Id = Guid.NewGuid().ToString("N"),
+                Id = IdGenerateExtension.NewSequentialGuid(),
                 GroupCode = request.GroupCode,
                 GroupName = request.GroupName,
                 Sort = request.Sort,
