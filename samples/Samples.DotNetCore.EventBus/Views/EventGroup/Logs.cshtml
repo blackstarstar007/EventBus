@@ -72,11 +72,33 @@
 
             function copyText(text, button) {
                 if (!text) return;
-                navigator.clipboard.writeText(text).then(function () {
-                    var original = button.innerHTML;
+                var original = button.innerHTML;
+                function done() {
                     button.innerHTML = '<i class="bi bi-check2"></i>';
                     setTimeout(function () { button.innerHTML = original; }, 1200);
-                });
+                }
+                function fallback() {
+                    var area = document.createElement('textarea');
+                    area.value = text;
+                    area.setAttribute('readonly', '');
+                    area.style.position = 'fixed';
+                    area.style.top = '-1000px';
+                    document.body.appendChild(area);
+                    area.select();
+                    var copied = false;
+                    try {
+                        copied = document.execCommand('copy');
+                    } catch (e) {
+                        copied = false;
+                    }
+                    document.body.removeChild(area);
+                    if (copied) done();
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(done, fallback);
+                    return;
+                }
+                fallback();
             }
 
             function renderMessage(container, message, eventId) {
