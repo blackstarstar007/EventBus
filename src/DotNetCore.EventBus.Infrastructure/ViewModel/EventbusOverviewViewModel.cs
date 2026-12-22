@@ -63,12 +63,12 @@ public class EventbusOverviewViewModel
     public int FailedConsume { get; set; }
 
     /// <summary>
-    /// 失败最多的事件 TOP50
+    /// 失败最多的事件 TOP20
     /// </summary>
     public List<TopFailureEventResponse> TopFailures { get; set; } = new();
 
     /// <summary>
-    /// 消费执行耗时最长的记录 TOP50
+    /// 消费执行耗时最长的记录 TOP20（按事件编码分组）
     /// </summary>
     public List<TopSlowExecutionResponse> TopSlowExecutions { get; set; } = new();
 

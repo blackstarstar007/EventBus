@@ -1,15 +1,10 @@
 namespace DotNetCore.EventBus.Infrastructure.Dto;
 
 /// <summary>
-/// 消费执行耗时最长的记录
+/// 消费执行耗时最长的记录（按事件编码分组统计）
 /// </summary>
 public class TopSlowExecutionResponse
 {
-    /// <summary>
-    /// 事件消息id
-    /// </summary>
-    public string EventId { get; set; }
-
     /// <summary>
     /// 事件编码
     /// </summary>
@@ -21,27 +16,17 @@ public class TopSlowExecutionResponse
     public string EventName { get; set; }
 
     /// <summary>
-    /// 订阅应用id
+    /// 最大执行耗时（毫秒）
     /// </summary>
-    public string SubscribeClientId { get; set; }
+    public long? MaxElapsedMs { get; set; }
 
     /// <summary>
-    /// 执行耗时（毫秒）
+    /// 平均执行耗时（毫秒）
     /// </summary>
-    public long? ElapsedMs { get; set; }
+    public double AvgElapsedMs { get; set; }
 
     /// <summary>
-    /// 响应状态码
+    /// 执行次数
     /// </summary>
-    public int? ResponseStatus { get; set; }
-
-    /// <summary>
-    /// 执行状态
-    /// </summary>
-    public int? Status { get; set; }
-
-    /// <summary>
-    /// 执行时间
-    /// </summary>
-    public DateTime? CreatedTime { get; set; }
+    public int RecordCount { get; set; }
 }

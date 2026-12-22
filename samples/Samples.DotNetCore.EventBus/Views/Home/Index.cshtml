@@ -1,5 +1,4 @@
-﻿@using DotNetCore.EventBus.Infrastructure.Models.Enums
-@model DotNetCore.EventBus.Infrastructure.ViewModel.EventbusOverviewViewModel
+﻿@model DotNetCore.EventBus.Infrastructure.ViewModel.EventbusOverviewViewModel
 @{
     ViewData["Title"] = "总概览";
     var labelsAttr = string.Join(",", Model.ChartLabels);
@@ -136,11 +135,11 @@
         </div>
     </div>
 
-    <!-- 失败最多的事件 TOP50 -->
+    <!-- 失败最多的事件 TOP20 -->
     <div class="card">
         <div class="card-body">
             <h5 class="card-title mb-3">
-                <i class="bi bi-exclamation-triangle"></i> 失败最多的事件 TOP50
+                <i class="bi bi-exclamation-triangle"></i> 失败最多的事件 TOP20
             </h5>
             @if (Model.TopFailures.Any())
             {
@@ -180,11 +179,11 @@
         </div>
     </div>
 
-    <!-- 消费执行耗时最长的 TOP50 -->
+    <!-- 消费执行耗时最长的 TOP20 -->
     <div class="card mt-4">
         <div class="card-body">
             <h5 class="card-title mb-3">
-                <i class="bi bi-stopwatch"></i> 消费执行耗时最长的 TOP50
+                <i class="bi bi-stopwatch"></i> 消费执行耗时最长的 TOP20
             </h5>
             @if (Model.TopSlowExecutions.Any())
             {
@@ -195,11 +194,9 @@
                                 <th style="width: 70px;">排名</th>
                                 <th>事件编码</th>
                                 <th>事件名称</th>
-                                <th>订阅应用</th>
-                                <th style="width: 120px;">耗时(ms)</th>
-                                <th style="width: 100px;">响应状态</th>
-                                <th style="width: 100px;">执行状态</th>
-                                <th style="width: 170px;">执行时间</th>
+                                <th style="width: 140px;">最大耗时(ms)</th>
+                                <th style="width: 140px;">平均耗时(ms)</th>
+                                <th style="width: 120px;">执行次数</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -211,33 +208,9 @@
                                     <td><span class="rank-badge @(slowRank <= 3 ? "top-3" : "")">@slowRank</span></td>
                                     <td><span class="badge bg-info">@item.EventCode</span></td>
                                     <td>@(string.IsNullOrEmpty(item.EventName) ? "-" : item.EventName)</td>
-                                    <td><span class="badge bg-secondary">@item.SubscribeClientId</span></td>
-                                    <td><span class="fail-count-badge" style="background:#eff6ff;color:#1d4ed8;">@(item.ElapsedMs ?? 0)</span></td>
-                                    <td>
-                                        @if (item.ResponseStatus == 200)
-                                        {
-                                            <span class="badge bg-success">@item.ResponseStatus</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-danger">@(item.ResponseStatus?.ToString() ?? "-")</span>
-                                        }
-                                    </td>
-                                    <td>
-                                        @if (item.Status == (int)EventStatusEnums.Successed)
-                                        {
-                                            <span class="badge bg-success">成功</span>
-                                        }
-                                        else if (item.Status == (int)EventStatusEnums.Failed)
-                                        {
-                                            <span class="badge bg-danger">失败</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-warning text-dark">未处理</span>
-                                        }
-                                    </td>
-                                    <td class="text-muted small">@item.CreatedTime</td>
+                                    <td><span class="fail-count-badge" style="background:#eff6ff;color:#1d4ed8;">@(item.MaxElapsedMs ?? 0)</span></td>
+                                    <td>@item.AvgElapsedMs.ToString("0")</td>
+                                    <td><span class="badge bg-secondary">@item.RecordCount</span></td>
                                 </tr>
                             }
                         </tbody>

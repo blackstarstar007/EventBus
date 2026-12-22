@@ -54,7 +54,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     .CountAsync(),
             };
 
-            // 失败最多的事件 TOP50
+            // 失败最多的事件 TOP20（按事件编码分组）
             var failureGroups = await _db.Queryable<EventbusSubscribeMessageRecord>()
                 .Where(x => x.Status == (int)EventStatusEnums.Failed)
                 .GroupBy(x => x.EventCode)
@@ -66,27 +66,34 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .ToListAsync();
             var topFailures = failureGroups
                 .OrderByDescending(x => x.FailCount)
-                .Take(50)
+                .Take(20)
                 .ToList();
             await FillEventNamesAsync(topFailures);
             viewModel.TopFailures = topFailures;
 
-            // 消费执行耗时最长的 TOP50
-            var topSlow = await _db.Queryable<EventbusSubscribeMessageRecord>()
+            // 消费执行耗时最长的 TOP20（按事件编码分组，取每个事件的最大耗时）
+            var slowGroups = await _db.Queryable<EventbusSubscribeMessageRecord>()
                 .Where(x => x.ElapsedMs != null)
-                .OrderByDescending(x => x.ElapsedMs)
-                .Take(50)
-                .Select(x => new TopSlowExecutionResponse
+                .GroupBy(x => x.EventCode)
+                .Select(x => new
                 {
-                    EventId = x.EventId,
                     EventCode = x.EventCode,
-                    SubscribeClientId = x.SubscribeClientId,
-                    ElapsedMs = x.ElapsedMs,
-                    ResponseStatus = x.ResponseStatus,
-                    Status = x.Status,
-                    CreatedTime = x.CreatedTime,
+                    MaxElapsedMs = SqlFunc.AggregateMax(x.ElapsedMs),
+                    TotalElapsedMs = SqlFunc.AggregateSum(x.ElapsedMs),
+                    RecordCount = SqlFunc.AggregateCount(x.Id),
                 })
                 .ToListAsync();
+            var topSlow = slowGroups
+                .OrderByDescending(x => x.MaxElapsedMs)
+                .Take(20)
+                .Select(x => new TopSlowExecutionResponse
+                {
+                    EventCode = x.EventCode,
+                    MaxElapsedMs = x.MaxElapsedMs,
+                    AvgElapsedMs = x.RecordCount > 0 ? (double)(x.TotalElapsedMs ?? 0) / x.RecordCount : 0,
+                    RecordCount = x.RecordCount,
+                })
+                .ToList();
             await FillSlowEventNamesAsync(topSlow);
             viewModel.TopSlowExecutions = topSlow;
 
