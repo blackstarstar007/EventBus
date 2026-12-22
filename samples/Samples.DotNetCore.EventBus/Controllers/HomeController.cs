@@ -68,7 +68,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .OrderByDescending(x => x.FailCount)
                 .Take(20)
                 .ToList();
-            await FillEventNamesAsync(topFailures);
+            await FillEventNamesAsync(topFailures, x => x.EventCode, (x, name) => x.EventName = name);
             viewModel.TopFailures = topFailures;
 
             // 消费执行耗时最长的 TOP20（按事件编码分组，取每个事件的最大耗时）
@@ -94,8 +94,46 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     RecordCount = x.RecordCount,
                 })
                 .ToList();
-            await FillSlowEventNamesAsync(topSlow);
+            await FillEventNamesAsync(topSlow, x => x.EventCode, (x, name) => x.EventName = name);
             viewModel.TopSlowExecutions = topSlow;
+
+            // 重试次数最多的 TOP20（按事件编码分组）
+            var retryGroups = await _db.Queryable<EventbusPublishMessageRecord>()
+                .Where(x => x.TryCount != null && x.TryCount > 0)
+                .GroupBy(x => x.EventCode)
+                .Select(x => new
+                {
+                    EventCode = x.EventCode,
+                    TotalTryCount = SqlFunc.AggregateSum(x.TryCount),
+                })
+                .ToListAsync();
+            var topRetries = retryGroups
+                .OrderByDescending(x => x.TotalTryCount)
+                .Take(20)
+                .Select(x => new TopRetryEventResponse
+                {
+                    EventCode = x.EventCode,
+                    RetryCount = x.TotalTryCount ?? 0,
+                })
+                .ToList();
+            await FillEventNamesAsync(topRetries, x => x.EventCode, (x, name) => x.EventName = name);
+            viewModel.TopRetries = topRetries;
+
+            // 执行次数最多的 TOP20（按事件编码分组）
+            var executionGroups = await _db.Queryable<EventbusSubscribeMessageRecord>()
+                .GroupBy(x => x.EventCode)
+                .Select(x => new TopExecutionEventResponse
+                {
+                    EventCode = x.EventCode,
+                    ExecuteCount = SqlFunc.AggregateCount(x.Id),
+                })
+                .ToListAsync();
+            var topExecutions = executionGroups
+                .OrderByDescending(x => x.ExecuteCount)
+                .Take(20)
+                .ToList();
+            await FillEventNamesAsync(topExecutions, x => x.EventCode, (x, name) => x.EventName = name);
+            viewModel.TopExecutions = topExecutions;
 
             // 近7天生产/消费趋势
             for (var i = 6; i >= 0; i--)
@@ -115,12 +153,12 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
 
         /// <summary>
-        /// 为失败事件补充事件名称
+        /// 为事件统计补充事件名称
         /// </summary>
-        private async Task FillEventNamesAsync(List<TopFailureEventResponse> items)
+        private async Task FillEventNamesAsync<T>(List<T> items, Func<T, string> getEventCode, Action<T, string> setEventName)
         {
             var codes = items
-                .Select(x => x.EventCode)
+                .Select(getEventCode)
                 .Where(x => !string.IsNullOrEmpty(x))
                 .Distinct()
                 .ToList();
@@ -140,42 +178,10 @@ namespace Samples.DotNetCore.EventBus.Controllers
 
             foreach (var item in items)
             {
-                if (!string.IsNullOrEmpty(item.EventCode) && nameMap.TryGetValue(item.EventCode, out var name))
+                var code = getEventCode(item);
+                if (!string.IsNullOrEmpty(code) && nameMap.TryGetValue(code, out var name))
                 {
-                    item.EventName = name;
-                }
-            }
-        }
-
-        /// <summary>
-        /// 为耗时记录补充事件名称
-        /// </summary>
-        private async Task FillSlowEventNamesAsync(List<TopSlowExecutionResponse> items)
-        {
-            var codes = items
-                .Select(x => x.EventCode)
-                .Where(x => !string.IsNullOrEmpty(x))
-                .Distinct()
-                .ToList();
-            if (codes.Count == 0)
-            {
-                return;
-            }
-
-            var registers = await _db.Queryable<EventbusRegisterList>()
-                .Where(x => codes.Contains(x.EventCode))
-                .Select(x => new { x.EventCode, x.EventName })
-                .ToListAsync();
-            var nameMap = registers
-                .Where(x => !string.IsNullOrEmpty(x.EventCode))
-                .GroupBy(x => x.EventCode)
-                .ToDictionary(g => g.Key, g => g.First().EventName);
-
-            foreach (var item in items)
-            {
-                if (!string.IsNullOrEmpty(item.EventCode) && nameMap.TryGetValue(item.EventCode, out var name))
-                {
-                    item.EventName = name;
+                    setEventName(item, name);
                 }
             }
         }

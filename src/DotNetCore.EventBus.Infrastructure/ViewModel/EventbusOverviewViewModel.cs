@@ -73,6 +73,16 @@ public class EventbusOverviewViewModel
     public List<TopSlowExecutionResponse> TopSlowExecutions { get; set; } = new();
 
     /// <summary>
+    /// 重试次数最多的事件 TOP20
+    /// </summary>
+    public List<TopRetryEventResponse> TopRetries { get; set; } = new();
+
+    /// <summary>
+    /// 执行次数最多的事件 TOP20
+    /// </summary>
+    public List<TopExecutionEventResponse> TopExecutions { get; set; } = new();
+
+    /// <summary>
     /// 图表横轴（日期）
     /// </summary>
     public List<string> ChartLabels { get; set; } = new();
