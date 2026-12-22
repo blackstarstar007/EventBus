@@ -21,6 +21,5 @@
     <PackageReference Include="AspectCore.Extensions.Autofac" Version="2.2.0" />
     <PackageReference Include="AspectCore.Extensions.DependencyInjection" Version="2.2.0" />
     <PackageReference Include="Flurl.Http" Version="3.2.4" />
-    <PackageReference Include="Confluent.Kafka" Version="2.2.0" />
   </ItemGroup>
 </Project>

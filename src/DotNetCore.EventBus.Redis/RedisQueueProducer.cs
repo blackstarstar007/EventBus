@@ -27,8 +27,9 @@ public class RedisQueueProducer : IQueueProducer
             throw new ArgumentException("分组编码不能为空", nameof(groupCode));
         }
 
-        var message = new RedisQueueMessage
+        var message = new QueueMessage
         {
+            Version = QueueMessage.NormalizeVersion(_options.MessageVersion),
             EventId = eventId,
             EventCode = eventCode,
             EventData = eventData,

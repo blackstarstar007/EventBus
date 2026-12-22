@@ -9,6 +9,7 @@
 #   - 直接使用已构建镜像；如需本地重新构建，注释掉 image，启用 build 段。
 #   - EventBus 的表结构由程序启动时 CodeFirst 自动创建（数据库由 MYSQL_DATABASE 自动创建）。
 #   - Redis 默认作为队列使用（EVENTBUS_PROVIDER=Redis）；改为 Default 即使用数据库队列。
+#   - Kafka 模式需将 Kafka__BootstrapServers 指向外部可访问的 Kafka Broker（本编排未内置 Kafka）。
 #   - 所有业务配置均通过环境变量注入，无需修改容器内文件。
 
 services:
@@ -30,9 +31,20 @@ services:
       - "Mysql__ConnectionString=Server=mysql-db;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD};SSL Mode=None;"
       # # Redis（队列模式必填；密码需与 redis 服务一致）
       # - "Redis__ConnectionString=redis:6379,abortConnect=false,password=${REDIS_PASSWORD},defaultDatabase=0"
+      # # Kafka（Kafka 模式必填；指向外部可访问的 Kafka Broker）
+      # - "Kafka__BootstrapServers=${KAFKA_BOOTSTRAP_SERVERS}"
+      # - "Kafka__GroupId=${KAFKA_GROUP_ID:-eventbus}"
+      # - "Kafka__TopicPrefix=${EVENTBUS_PREFIX:-netcore}"
+      # - "Kafka__EnableAuth=${KAFKA_ENABLE_AUTH:-false}"
+      # - "Kafka__SecurityProtocol=${KAFKA_SECURITY_PROTOCOL:-Plaintext}"
+      # - "Kafka__SaslMechanism=${KAFKA_SASL_MECHANISM:-Plain}"
+      # - "Kafka__SaslUsername=${KAFKA_SASL_USERNAME}"
+      # - "Kafka__SaslPassword=${KAFKA_SASL_PASSWORD}"
+      # - "Kafka__SslCaLocation=${KAFKA_SSL_CA_LOCATION}"
       # EventBus 业务配置 ------------------------------------------------------
-      - "EventBus__Provider=${EVENTBUS_PROVIDER:-Default}"                # Default 或 Redis
-      - "EventBus__Prefix=${EVENTBUS_PREFIX:-netcore}"                    # 表名前缀 + Redis Key 前缀
+      - "EventBus__Provider=${EVENTBUS_PROVIDER:-Default}"                # Default、Redis 或 Kafka
+      - "EventBus__Prefix=${EVENTBUS_PREFIX:-netcore}"                    # 表名前缀 + Redis Key / Kafka Topic 前缀
+      - "EventBus__MessageVersion=${EVENTBUS_MESSAGE_VERSION:-1}"         # 队列消息体版本号
       - "EventBus__RetryIntervals=${EVENTBUS_RETRY_INTERVALS:-5,10,30}"   # 重试间隔（分钟），数量即重试次数
       - "EventBus__ValidateSign=${EVENTBUS_VALIDATE_SIGN:-true}"          # 是否校验发布消息签名
       # 后台登录账号（Basic Auth）
