@@ -1,5 +1,4 @@
-﻿@using DotNetCore.EventBus.Infrastructure.Models.Enums
-@model DotNetCore.EventBus.Infrastructure.ViewModel.EventbusOverviewViewModel
+﻿@model DotNetCore.EventBus.Infrastructure.ViewModel.EventbusOverviewViewModel
 @{
     ViewData["Title"] = "总概览";
     var labelsAttr = string.Join(",", Model.ChartLabels);
@@ -136,121 +135,194 @@
         </div>
     </div>
 
-    <!-- 失败最多的事件 TOP50 -->
-    <div class="card">
-        <div class="card-body">
-            <h5 class="card-title mb-3">
-                <i class="bi bi-exclamation-triangle"></i> 失败最多的事件 TOP50
-            </h5>
-            @if (Model.TopFailures.Any())
-            {
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th style="width: 80px;">排名</th>
-                                <th>事件编码</th>
-                                <th>事件名称</th>
-                                <th style="width: 140px;">失败次数</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @{ var rank = 0; }
-                            @foreach (var item in Model.TopFailures)
-                            {
-                                rank++;
-                                <tr>
-                                    <td><span class="rank-badge @(rank <= 3 ? "top-3" : "")">@rank</span></td>
-                                    <td><span class="badge bg-info">@item.EventCode</span></td>
-                                    <td>@(string.IsNullOrEmpty(item.EventName) ? "-" : item.EventName)</td>
-                                    <td><span class="fail-count-badge">@item.FailCount</span></td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+    <!-- TOP20 统计 -->
+    <div class="row g-4">
+        <!-- 执行次数最多的 TOP20 -->
+        <div class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">
+                        <i class="bi bi-lightning-charge"></i> 执行次数最多的 TOP20
+                    </h5>
+                    @if (Model.TopExecutions.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 80px;">排名</th>
+                                        <th>事件编码</th>
+                                        <th>事件名称</th>
+                                        <th style="width: 140px;">执行次数</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{ var executionRank = 0; }
+                                    @foreach (var item in Model.TopExecutions)
+                                    {
+                                        executionRank++;
+                                        <tr>
+                                            <td><span class="rank-badge @(executionRank <= 3 ? "top-3" : "")">@executionRank</span></td>
+                                            <td><span class="badge bg-info">@item.EventCode</span></td>
+                                            <td>@(string.IsNullOrEmpty(item.EventName) ? "-" : item.EventName)</td>
+                                            <td><span class="fail-count-badge">@item.ExecuteCount</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-lightning-charge display-4 text-muted"></i>
+                            <p class="text-muted mt-2">暂无执行记录</p>
+                        </div>
+                    }
                 </div>
-            }
-            else
-            {
-                <div class="text-center py-5">
-                    <i class="bi bi-emoji-smile display-4 text-muted"></i>
-                    <p class="text-muted mt-2">暂无失败消费记录</p>
-                </div>
-            }
+            </div>
         </div>
-    </div>
 
-    <!-- 消费执行耗时最长的 TOP50 -->
-    <div class="card mt-4">
-        <div class="card-body">
-            <h5 class="card-title mb-3">
-                <i class="bi bi-stopwatch"></i> 消费执行耗时最长的 TOP50
-            </h5>
-            @if (Model.TopSlowExecutions.Any())
-            {
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th style="width: 70px;">排名</th>
-                                <th>事件编码</th>
-                                <th>事件名称</th>
-                                <th>订阅应用</th>
-                                <th style="width: 120px;">耗时(ms)</th>
-                                <th style="width: 100px;">响应状态</th>
-                                <th style="width: 100px;">执行状态</th>
-                                <th style="width: 170px;">执行时间</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @{ var slowRank = 0; }
-                            @foreach (var item in Model.TopSlowExecutions)
-                            {
-                                slowRank++;
-                                <tr>
-                                    <td><span class="rank-badge @(slowRank <= 3 ? "top-3" : "")">@slowRank</span></td>
-                                    <td><span class="badge bg-info">@item.EventCode</span></td>
-                                    <td>@(string.IsNullOrEmpty(item.EventName) ? "-" : item.EventName)</td>
-                                    <td><span class="badge bg-secondary">@item.SubscribeClientId</span></td>
-                                    <td><span class="fail-count-badge" style="background:#eff6ff;color:#1d4ed8;">@(item.ElapsedMs ?? 0)</span></td>
-                                    <td>
-                                        @if (item.ResponseStatus == 200)
-                                        {
-                                            <span class="badge bg-success">@item.ResponseStatus</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-danger">@(item.ResponseStatus?.ToString() ?? "-")</span>
-                                        }
-                                    </td>
-                                    <td>
-                                        @if (item.Status == (int)EventStatusEnums.Successed)
-                                        {
-                                            <span class="badge bg-success">成功</span>
-                                        }
-                                        else if (item.Status == (int)EventStatusEnums.Failed)
-                                        {
-                                            <span class="badge bg-danger">失败</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-warning text-dark">未处理</span>
-                                        }
-                                    </td>
-                                    <td class="text-muted small">@item.CreatedTime</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+        <!-- 消费执行耗时最长的 TOP20 -->
+        <div class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">
+                        <i class="bi bi-stopwatch"></i> 消费执行耗时最长的 TOP20
+                    </h5>
+                    @if (Model.TopSlowExecutions.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 70px;">排名</th>
+                                        <th>事件编码</th>
+                                        <th>事件名称</th>
+                                        <th style="width: 140px;">最大耗时(ms)</th>
+                                        <th style="width: 140px;">平均耗时(ms)</th>
+                                        <th style="width: 120px;">执行次数</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{ var slowRank = 0; }
+                                    @foreach (var item in Model.TopSlowExecutions)
+                                    {
+                                        slowRank++;
+                                        <tr>
+                                            <td><span class="rank-badge @(slowRank <= 3 ? "top-3" : "")">@slowRank</span></td>
+                                            <td><span class="badge bg-info">@item.EventCode</span></td>
+                                            <td>@(string.IsNullOrEmpty(item.EventName) ? "-" : item.EventName)</td>
+                                            <td><span class="fail-count-badge" style="background:#eff6ff;color:#1d4ed8;">@(item.MaxElapsedMs ?? 0)</span></td>
+                                            <td>@item.AvgElapsedMs.ToString("0")</td>
+                                            <td><span class="badge bg-secondary">@item.RecordCount</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-stopwatch display-4 text-muted"></i>
+                            <p class="text-muted mt-2">暂无消费耗时记录</p>
+                        </div>
+                    }
                 </div>
-            }
-            else
-            {
-                <div class="text-center py-5">
-                    <i class="bi bi-stopwatch display-4 text-muted"></i>
-                    <p class="text-muted mt-2">暂无消费耗时记录</p>
+            </div>
+        </div>
+
+        <!-- 重试次数最多的 TOP20 -->
+        <div class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">
+                        <i class="bi bi-arrow-repeat"></i> 重试次数最多的 TOP20
+                    </h5>
+                    @if (Model.TopRetries.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 80px;">排名</th>
+                                        <th>事件编码</th>
+                                        <th>事件名称</th>
+                                        <th style="width: 140px;">重试次数</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{ var retryRank = 0; }
+                                    @foreach (var item in Model.TopRetries)
+                                    {
+                                        retryRank++;
+                                        <tr>
+                                            <td><span class="rank-badge @(retryRank <= 3 ? "top-3" : "")">@retryRank</span></td>
+                                            <td><span class="badge bg-info">@item.EventCode</span></td>
+                                            <td>@(string.IsNullOrEmpty(item.EventName) ? "-" : item.EventName)</td>
+                                            <td><span class="fail-count-badge">@item.RetryCount</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-arrow-repeat display-4 text-muted"></i>
+                            <p class="text-muted mt-2">暂无重试记录</p>
+                        </div>
+                    }
                 </div>
-            }
+            </div>
+        </div>
+
+        <!-- 失败最多的事件 TOP20 -->
+        <div class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">
+                        <i class="bi bi-exclamation-triangle"></i> 失败最多的事件 TOP20
+                    </h5>
+                    @if (Model.TopFailures.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 80px;">排名</th>
+                                        <th>事件编码</th>
+                                        <th>事件名称</th>
+                                        <th style="width: 140px;">失败次数</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{ var rank = 0; }
+                                    @foreach (var item in Model.TopFailures)
+                                    {
+                                        rank++;
+                                        <tr>
+                                            <td><span class="rank-badge @(rank <= 3 ? "top-3" : "")">@rank</span></td>
+                                            <td><span class="badge bg-info">@item.EventCode</span></td>
+                                            <td>@(string.IsNullOrEmpty(item.EventName) ? "-" : item.EventName)</td>
+                                            <td><span class="fail-count-badge">@item.FailCount</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-emoji-smile display-4 text-muted"></i>
+                            <p class="text-muted mt-2">暂无失败消费记录</p>
+                        </div>
+                    }
+                </div>
+            </div>
         </div>
     </div>
 </div>
