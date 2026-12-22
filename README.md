@@ -270,11 +270,8 @@ sudo docker compose up -d
 sudo docker compose logs -f eventbus-api
 sudo docker compose down
 
-# 4. 更新镜像
-sudo docker compose pull eventbus-api
-
-# 5. 用新镜像重建并重启该服务
-sudo docker compose up -d --force-recreate eventbus-api
+# 4. 重新拉取新镜像并重启
+sudo docker compose up -d --pull always eventbus-api
 
 # 6. 验证：查看容器状态与启动日志
 sudo docker compose ps
