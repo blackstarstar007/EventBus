@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "发布消息";
     var selectedClientId = Model.Request?.ClientId ?? "";
-    var publishApiUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/EventBus/PublishAsync";
+    var publishApiUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/EventBusOpenApi/PublishAsync";
 }
 
 <div class="container mt-4">

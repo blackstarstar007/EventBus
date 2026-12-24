@@ -6,7 +6,7 @@
     var registerEvents = (List<DotNetCore.EventBus.Infrastructure.Models.EventbusRegisterList>)ViewBag.RegisterEvents;
     var selectedEventName = (ViewBag.SelectedEventName as string) ?? "";
     var selectedClientId = (ViewBag.SelectedClientId as string) ?? "";
-    var publishApiUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/EventBus/PublishAsync";
+    var publishApiUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/EventBusOpenApi/PublishAsync";
 }
 
 <div class="container mt-4">
