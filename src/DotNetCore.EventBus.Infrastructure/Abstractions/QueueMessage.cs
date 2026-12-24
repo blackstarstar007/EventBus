@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace DotNetCore.EventBus.Infrastructure.Abstractions;
 
 /// <summary>
@@ -6,14 +8,9 @@ namespace DotNetCore.EventBus.Infrastructure.Abstractions;
 public class QueueMessage
 {
     /// <summary>
-    /// 默认消息体版本号
-    /// </summary>
-    public const int DefaultVersion = 1;
-
-    /// <summary>
     /// 消息体版本号；缺省视为默认版本，便于兼容旧消息
     /// </summary>
-    public int Version { get; set; } = DefaultVersion;
+    public string Version { get; set; } 
 
     /// <summary>
     /// 事件ID
@@ -31,19 +28,10 @@ public class QueueMessage
     public string EventData { get; set; } = string.Empty;
 
     /// <summary>
-    /// 将版本号归一化，非法值回退到默认版本
-    /// </summary>
-    public static int NormalizeVersion(int version)
-    {
-        return version >= DefaultVersion ? version : DefaultVersion;
-    }
-
-    /// <summary>
     /// 判断当前消息版本是否被指定最高版本支持
     /// </summary>
-    public bool IsSupportedBy(int maxVersion)
+    public bool IsSupportedBy(string version)
     {
-        var supportedMaxVersion = NormalizeVersion(maxVersion);
-        return Version >= DefaultVersion && Version <= supportedMaxVersion;
+        return Version == version;
     }
 }

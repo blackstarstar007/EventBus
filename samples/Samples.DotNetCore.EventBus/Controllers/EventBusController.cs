@@ -363,6 +363,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 Id = IdGenerateExtension.NewSequentialGuid(),
                 ClientId = request.ClientId,
+                Version = _eventbusOptions.Version,
                 EventId = eventId,
                 EventCode = request.EventCode,
                 EventName = string.IsNullOrWhiteSpace(request.EventName)

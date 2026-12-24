@@ -24,13 +24,16 @@ namespace Samples.DotNetCore.EventBus.Controllers
         private readonly ILogger<EventRegisterController> _logger;
         private readonly ISqlSugarClient _db;
         private readonly IQueueProducer _queueProducer;
+        private readonly EventbusOptions _eventbusOptions;
 
         public EventRegisterController(ILogger<EventRegisterController> logger,
             ISqlSugarClient db,
+            IOptions<EventbusOptions> eventbusOptions,
             IQueueProducer queueProducer)
         {
             _logger = logger;
             _db = db;
+            _eventbusOptions = eventbusOptions.Value;
             _queueProducer = queueProducer;
         }
 
@@ -152,6 +155,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 Id = IdGenerateExtension.NewSequentialGuid(),
                 ClientId = request.ClientId,
+                Version = _eventbusOptions.Version,
                 BizNo = request.BizNo?.Trim(),
                 EventId = eventId,
                 EventCode = register.EventCode,

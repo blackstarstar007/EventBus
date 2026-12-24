@@ -21,7 +21,7 @@ namespace DotNetCore.EventBus.Infrastructure.Options
         /// <summary>
         /// 队列消息体版本号，写入 QueueMessage.Version；消费端接受 1 到该版本号的消息
         /// </summary>
-        public int MessageVersion { get; set; } = 1;
+        public string Version { get; set; } = "v1";
 
         /// <summary>
         /// 重试间隔（分钟，英文逗号分隔）。数组长度即重试次数，

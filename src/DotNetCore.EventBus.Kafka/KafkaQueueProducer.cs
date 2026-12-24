@@ -65,7 +65,7 @@ public class KafkaQueueProducer : IQueueProducer, IDisposable
 
         var message = new QueueMessage
         {
-            Version = QueueMessage.NormalizeVersion(_eventbusOptions.MessageVersion),
+            Version = _eventbusOptions.Version,
             EventId = eventId,
             EventCode = eventCode,
             EventData = eventData,

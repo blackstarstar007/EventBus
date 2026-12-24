@@ -82,10 +82,10 @@ public class RedisQueueConsumer : IQueueConsumer
             var message = JsonSerializer.Deserialize<QueueMessage>(payload.ToString());
             if (message != null && !string.IsNullOrEmpty(message.EventId))
             {
-                if (!message.IsSupportedBy(_options.MessageVersion))
+                if (!message.IsSupportedBy(_options.Version))
                 {
-                    _logger.LogWarning("Redis 队列消息版本不受支持，Version：{Version}，当前最高支持版本：{MaxVersion}，EventId：{EventId}",
-                        message.Version, QueueMessage.NormalizeVersion(_options.MessageVersion), message.EventId);
+                    _logger.LogWarning("Redis 队列消息版本不受支持，Version：{Version}，当前支持版本：{MaxVersion}，EventId：{EventId}",
+                        message.Version, _options.Version, message.EventId);
                 }
                 else
                 {
