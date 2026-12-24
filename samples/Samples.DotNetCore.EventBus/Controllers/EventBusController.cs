@@ -10,10 +10,8 @@ using ICacheService = DotNetCore.EventBus.Infrastructure.Cache.ICacheService;
 using DotNetCore.EventBus.Infrastructure.Dto;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Options;
-using DotNetCore.EventBus.Infrastructure.Encrypt;
 using DotNetCore.EventBus.Infrastructure.Abstractions;
 using Microsoft.Extensions.Options;
-using System.Text.Json;
 
 namespace Samples.DotNetCore.EventBus.Controllers
 {
@@ -28,21 +26,18 @@ namespace Samples.DotNetCore.EventBus.Controllers
         private readonly ISqlSugarClient _db;
         private readonly ICacheService _cacheService;
         private readonly EventbusOptions _eventbusOptions;
-        private readonly IQueueProducer _queueProducer;
 
 
 
         public EventBusController(ILogger<EventBusController> logger,
             ISqlSugarClient db, 
             ICacheService cacheService,
-            IOptions<EventbusOptions> eventbusOptions,
-            IQueueProducer queueProducer)
+            IOptions<EventbusOptions> eventbusOptions)
         {
             _logger = logger;
             _db = db; 
             _cacheService = cacheService;
             _eventbusOptions = eventbusOptions.Value;
-            _queueProducer = queueProducer;
         }
 
         /*
@@ -53,6 +48,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
         */
 
+        /*
         /// <summary>
         /// 注册事件
         /// </summary>
@@ -95,6 +91,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             // }
             return result.SetSuccess(true);
         }
+        */
 
         /// <summary>
         /// 删除注册事件
@@ -129,6 +126,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
         */
 
+        /*
         /// <summary>
         /// 获取注册事件列表
         /// </summary>
@@ -305,92 +303,6 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
 
         /// <summary>
-        /// 发布事件消息
-        /// </summary>
-        /// <param name="request"></param>
-        /// <returns></returns>
-        [HttpPost("PublishAsync")]
-        public async Task<ResultMessage<bool>> PublishAsync([FromBody] EventBusPublishRequest request)
-        {
-            var result = new ResultMessage<bool>();
-            _logger.LogInformation("【事件总线】，发送事件消息，{@request}", request);
-            if (string.IsNullOrEmpty(request.ClientId))
-            {
-                throw new BusOperationException("应用id不能为空");
-            }
-            if (string.IsNullOrEmpty(request.EventCode))
-            {
-                throw new BusOperationException("发布消息代码不能为空");
-            }
-            if (string.IsNullOrEmpty(request.EventData))
-            {
-                throw new BusOperationException("发布消息内容不能为空");
-            }
-            var register = await _db.Queryable<EventbusRegisterList>()
-               .Where(x => x.EventCode == request.EventCode)
-               .FirstAsync();
-            if (register == null)
-            {
-                throw new BusOperationException("未注册的事件代码，发布消息失败");
-            }
-            var needValidateSign = _eventbusOptions.ValidateSign || !string.IsNullOrWhiteSpace(request.Sign);
-            if (needValidateSign)
-            {
-                var application = await _db.Queryable<Applications>()
-                    .Where(x => x.ClientId == request.ClientId)
-                    .FirstAsync();
-                if (application == null || application.Status != 1)
-                {
-                    throw new BusOperationException("发布应用不存在或已禁用，无法验证签名");
-                }
-                if (string.IsNullOrWhiteSpace(request.Sign))
-                {
-                    throw new BusOperationException("签名参数不能为空");
-                }
-                ValidatePublishSign(request.EventData, request.Sign, application.ClientSecret);
-            }
-            var eventId = string.IsNullOrWhiteSpace(request.EventId)
-                ? IdGenerateExtension.NewSequentialGuid()
-                : request.EventId.Trim();
-            var isEventIdExists = await _db.Queryable<EventbusPublishMessageRecord>()
-                .Where(x => x.EventId == eventId)
-                .AnyAsync();
-            if (isEventIdExists)
-            {
-                throw new BusOperationException($"事件ID【{eventId}】已存在，请勿重复发布");
-            }
-            var record = new EventbusPublishMessageRecord()
-            {
-                Id = IdGenerateExtension.NewSequentialGuid(),
-                ClientId = request.ClientId,
-                EventId = eventId,
-                EventCode = request.EventCode,
-                EventName = string.IsNullOrWhiteSpace(request.EventName)
-                    ? register.EventName
-                    : request.EventName.Trim(),
-                GroupCode = register.GroupCode,
-                GroupName = register.GroupName,
-                BizNo = request.BizNo?.Trim(),
-                EventData = request.EventData,
-                Status = (int)EventStatusEnums.Unprocessed,
-                CreatedTime = DateTime.Now,
-            };
-            var epmrRes = await _db.Insertable<EventbusPublishMessageRecord>(record).ExecuteCommandAsync();
-            if (epmrRes <= 0)
-            {
-                throw new BusOperationException("发布消息失败，插入数据库失败");
-            }
-            await _queueProducer.EnqueueAsync(register.GroupCode, register.EventCode, eventId, request.EventData, HttpContext.RequestAborted);
-            // var topicName = $"{_kafkaOptions.Value.TopicPrefix}_{request.EventName}";
-            // var kafkaResult = await _kafkaProduceClient.Produce(topicName, request);
-            // if (!kafkaResult)
-            // {
-            //     throw new BusOperationException("发布消息失败");
-            // }
-            return result.SetSuccess(true);
-        }
-
-        /// <summary>
         /// 获取消息列表
         /// </summary>
         /// <returns></returns>
@@ -435,6 +347,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             result.SetSuccess(page);
             return result;
         }
+        */
 
         /// <summary>
         /// 获取消息详情
@@ -472,6 +385,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
         */
 
+        /*
         /// <summary>
         /// 获取订阅者执行记录列表
         /// </summary>
@@ -513,6 +427,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             result.SetSuccess(page);
             return result;
         }
+        */
 
         /// <summary>
         /// 获取订阅者执行记录详情
@@ -548,30 +463,5 @@ namespace Samples.DotNetCore.EventBus.Controllers
             return result.SetSuccess(data);
         }
         */
-
-        /// <summary>
-        /// 校验发布消息签名：MD5(事件数据参数按key排序拼接 key=value&amp;... + 应用密钥)
-        /// </summary>
-        private static void ValidatePublishSign(string eventData, string sign, string secret)
-        {
-            Dictionary<string, object> parameters;
-            try
-            {
-                parameters = JsonSerializer.Deserialize<Dictionary<string, object>>(eventData);
-            }
-            catch (JsonException)
-            {
-                throw new BusOperationException("事件数据不是合法的json对象，无法验证签名");
-            }
-            if (parameters == null || parameters.Count == 0)
-            {
-                throw new BusOperationException("事件数据不是合法的json对象，无法验证签名");
-            }
-            var expectedSign = EncryptExtension.GetSignMd5(parameters, secret);
-            if (!string.Equals(expectedSign, sign, StringComparison.OrdinalIgnoreCase))
-            {
-                throw new BusOperationException("签名验证失败，请检查签名参数");
-            }
-        }
     }
 }

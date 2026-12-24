@@ -29,14 +29,15 @@ public class RedisQueueProducer : IQueueProducer
 
         var message = new QueueMessage
         {
-            Version = QueueMessage.NormalizeVersion(_options.MessageVersion),
+            Version = _options.Version,
             EventId = eventId,
             EventCode = eventCode,
             EventData = eventData,
         };
         var payload = JsonSerializer.Serialize(message);
         var db = _redisService.GetDatabase();
-        await db.ListLeftPushAsync(GetQueueKey(groupCode), payload);
+        var key = this.GetQueueKey(groupCode);
+        await db.ListLeftPushAsync(key, payload);
     }
 
     private string GetQueueKey(string groupCode)

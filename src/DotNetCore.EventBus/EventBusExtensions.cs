@@ -8,6 +8,7 @@ using DotNetCore.EventBus.Infrastructure.Redis;
 using DotNetCore.EventBus.Infrastructure.Sqlsugar;
 using DotNetCore.EventBus.Kafka;
 using DotNetCore.EventBus.Redis;
+using DotNetCore.EventBus.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -39,6 +40,8 @@ namespace DotNetCore.EventBus
             services.AddSingleton<ICacheService, MemoryCacheService>();
             // 初始化
             services.AddSingleton<MysqlInitialization>();
+            // 事件发布服务
+            services.AddScoped<IEventPublishService, EventPublishService>();
             // 监听消息
             services.AddEventBusHostServices();
 

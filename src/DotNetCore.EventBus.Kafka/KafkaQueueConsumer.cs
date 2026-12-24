@@ -148,9 +148,9 @@ public class KafkaQueueConsumer : IQueueConsumer, IDisposable
             var message = JsonSerializer.Deserialize<QueueMessage>(consumeResult.Message.Value, JsonOptions);
             if (message != null && !string.IsNullOrEmpty(message.EventId))
             {
-                if (!message.IsSupportedBy(_eventbusOptions.MessageVersion))
+                if (!message.IsSupportedBy(_eventbusOptions.Version))
                 {
-                    _logger.LogWarning($"{ServiceDesc}，Kafka 消息版本不受支持，Version：{message.Version}，当前最高支持版本：{QueueMessage.NormalizeVersion(_eventbusOptions.MessageVersion)}，EventId：{message.EventId}");
+                    _logger.LogWarning($"{ServiceDesc}，Kafka 消息版本不受支持，Version：{message.Version}，当前支持版本：{_eventbusOptions.Version}，EventId：{message.EventId}");
                     return null;
                 }
 

@@ -320,11 +320,16 @@ sudo docker compose logs -f --tail=100 eventbus-api
 | POST | `/EventBus/RegisterEventAsync` | 注册事件 |
 | POST | `/EventBus/SubscribeAsync` | 订阅事件 |
 | POST | `/EventBus/CancelSubscribeAsync` | 取消订阅 |
-| POST | `/EventBus/PublishAsync` | 发布消息 |
 | GET | `/EventBus/GetRegisterEventListAsync` | 查询注册事件 |
 | GET | `/EventBus/GetSubscribeListAsync` | 查询订阅 |
 | GET | `/EventBus/GetEventPublishMessageRecordAsync` | 查询发布消息 |
 | GET | `/EventBus/GetEventSubscribeMessageRecordAsync` | 查询消费执行记录 |
+
+专门面向外部调用方的接口（`EventBusOpenApiController`，匿名访问）：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/EventBusOpenApi/PublishAsync` | 发布消息 |
 
 ---
 
