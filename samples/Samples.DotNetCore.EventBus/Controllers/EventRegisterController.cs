@@ -1,19 +1,9 @@
-﻿using System.Text.Encodings.Web;
-using System.Text.Json;
-using DotNetCore.EventBus.Infrastructure.Abstractions;
-using DotNetCore.EventBus.Infrastructure.Dto;
-using DotNetCore.EventBus.Infrastructure.Encrypt;
+using DotNetCore.EventBus.IServices;
+using DotNetCore.EventBus.Dto;
 using DotNetCore.EventBus.Infrastructure.Filter;
-using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Models;
-using DotNetCore.EventBus.Infrastructure.Models.Enums;
-using DotNetCore.EventBus.Infrastructure.Options;
-using DotNetCore.EventBus.Infrastructure.Paged;
 using DotNetCore.EventBus.Infrastructure.Results;
-using DotNetCore.EventBus.Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
-using SqlSugar;
 
 namespace Samples.DotNetCore.EventBus.Controllers
 {
@@ -23,17 +13,14 @@ namespace Samples.DotNetCore.EventBus.Controllers
     [Route("[controller]")]
     public class EventRegisterController : Controller
     {
-        private readonly ILogger<EventRegisterController> _logger;
-        private readonly ISqlSugarClient _db;
-        private readonly IEventPublishService _eventPublishService;
+        private readonly IEventRegisterService _eventRegisterService;
 
-        public EventRegisterController(ILogger<EventRegisterController> logger,
-            ISqlSugarClient db,
-            IEventPublishService eventPublishService)
+        /// <summary>
+        /// 构造函数
+        /// </summary>
+        public EventRegisterController(IEventRegisterService eventRegisterService)
         {
-            _logger = logger;
-            _db = db;
-            _eventPublishService = eventPublishService;
+            _eventRegisterService = eventRegisterService;
         }
 
         /// <summary>
@@ -44,29 +31,9 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpGet("Index")]
         public async Task<IActionResult> Index(GetEventbusRegisterListRequest request)
         {
-            RefAsync<int> total = new();
-            var data = await _db.Queryable<EventbusRegisterList>()
-                .WhereIF(!string.IsNullOrEmpty(request.EventCode), x => x.EventCode == request.EventCode)
-                .WhereIF(!string.IsNullOrEmpty(request.EventName), x => x.EventName == request.EventName)
-                .WhereIF(!string.IsNullOrEmpty(request.GroupCode), x => x.GroupCode == request.GroupCode)
-                .Select(x => new QueryEventbusRegisterListResponse()
-                {
-                    Id = x.Id,
-                    EventCode = x.EventCode,
-                    EventName = x.EventName,
-                    EventParams = x.EventParams,
-                    GroupCode = x.GroupCode,
-                    GroupName = x.GroupName,
-                    CreatedTime = x.CreatedTime,
-                    Extend = x.Extend,
-                })
-                .OrderByDescending(x => x.CreatedTime)
-                .ToPageListAsync(request.PageIndex, request.PageSize, total);
-            var page = new PaginationViewModel<QueryEventbusRegisterListResponse>(request.PageIndex, request.PageSize, data, total);
-            ViewBag.Groups = await _db.Queryable<EventbusGroup>()
-                .OrderBy(x => x.Sort)
-                .ToListAsync();
-            return View(new EventbusRegisterListViewModel() { Page = page });
+            var page = await _eventRegisterService.GetPageAsync(request);
+            ViewBag.Groups = await _eventRegisterService.GetGroupsAsync();
+            return View(new EventbusRegisterListPageResponse() { Page = page });
         }
 
         /// <summary>
@@ -79,28 +46,12 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var register = await _eventPublishService.GetRegisterByIdAsync(id);
-            if (register == null)
+            var viewModel = await _eventRegisterService.GetPublishViewModelAsync(id);
+            if (viewModel == null)
             {
                 TempData["Error"] = "注册事件不存在，无法发布消息";
                 return Redirect("Index");
             }
-            var applications = await _db.Queryable<Applications>()
-                .OrderBy(x => x.ClientId)
-                .ToListAsync();
-            var viewModel = new EventbusRegisterPublishViewModel
-            {
-                Register = register,
-                Applications = applications,
-                Request = new EventbusRegisterPublishRequest
-                {
-                    RegisterId = register.Id,
-                    ClientId = "eventbus",
-                    EventId = IdGenerateExtension.NewSequentialGuid(),
-                    BizNo = GenerateBizNo(),
-                    EventData = register.EventParams,
-                },
-            };
             return View(viewModel);
         }
 
@@ -114,39 +65,15 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var register = await _eventPublishService.GetRegisterByIdAsync(request.RegisterId);
+            var register = await _eventRegisterService.GetByIdAsync(request.RegisterId);
             if (register == null)
             {
                 TempData["Error"] = "注册事件不存在，无法发布消息";
                 return Redirect("Index");
             }
-            if (string.IsNullOrEmpty(request.ClientId))
-            {
-                return await PublishErrorAsync("请选择发布应用", register, request);
-            }
-            // var application = await _db.Queryable<Applications>()
-            //     .Where(x => x.ClientId == request.ClientId)
-            //     .FirstAsync();
-            // if (application == null)
-            // {
-            //     return await PublishErrorAsync("所选发布应用不存在", register, request);
-            // }
-            if (string.IsNullOrWhiteSpace(request.EventData))
-            {
-                return await PublishErrorAsync("事件数据不能为空", register, request);
-            }
             try
             {
-                await _eventPublishService.PublishAsync(register, new EventPublishCommand
-                {
-                    ClientId = request.ClientId,
-                    EventId = request.EventId,
-                    BizNo = request.BizNo,
-                    EventData = request.EventData,
-                    Remark = request.Remark,
-                    CreatedBy = "1",
-                    CreatedName = "1",
-                }, HttpContext.RequestAborted);
+                await _eventRegisterService.PublishAsync(register, request, HttpContext.RequestAborted);
             }
             catch (BusOperationException ex)
             {
@@ -164,81 +91,14 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpPost("SimulatePublishAsync")]
         public async Task<ResultMessage<int>> SimulatePublishAsync([FromBody] EventbusRegisterSimulatePublishRequest request)
         {
-            var result = new ResultMessage<int>();
-            if (request == null || string.IsNullOrEmpty(request.RegisterId))
-            {
-                return result.SetFail("注册事件id不能为空");
-            }
-            if (string.IsNullOrEmpty(request.ClientId))
-            {
-                return result.SetFail("请选择发布应用");
-            }
-            var register = await _eventPublishService.GetRegisterByIdAsync(request.RegisterId);
-            if (register == null)
-            {
-                return result.SetFail("注册事件不存在，无法发布消息");
-            }
-            var eventData = string.IsNullOrWhiteSpace(request.EventData)
-                ? register.EventParams
-                : request.EventData;
-            if (string.IsNullOrWhiteSpace(eventData))
-            {
-                return result.SetFail("事件数据不能为空");
-            }
-            var count = request.Count <= 0 ? 100 : request.Count;
-            if (count > 1000)
-            {
-                return result.SetFail("单次模拟发布数量不能超过1000条");
-            }
-
-            var ct = HttpContext.RequestAborted;
-            var successCount = 0;
-            var failCount = 0;
-            var batchNo = DateTime.Now.ToString("yyyyMMddHHmmssfff");
-            for (var i = 0; i < count; i++)
-            {
-                if (ct.IsCancellationRequested)
-                {
-                    break;
-                }
-                try
-                {
-                    await _eventPublishService.PublishAsync(register, new EventPublishCommand
-                    {
-                        ClientId = request.ClientId,
-                        EventId = IdGenerateExtension.NewSequentialGuid(),
-                        BizNo = $"SIM{batchNo}{i + 1:D4}",
-                        EventData = eventData,
-                        Remark = request.Remark,
-                        CreatedBy = "1",
-                        CreatedName = "1",
-                    }, ct);
-                    successCount++;
-                }
-                catch (Exception ex)
-                {
-                    failCount++;
-                    _logger.LogError(ex, "【事件总线】，模拟发布消息失败，RegisterId：{RegisterId}，序号：{Index}", request.RegisterId, i + 1);
-                }
-            }
-            if (successCount == 0)
-            {
-                return result.SetFail($"模拟发布消息失败，共 {count} 条全部失败");
-            }
-            result.SetSuccess(successCount);
-            result.Msg = failCount > 0
-                ? $"模拟发布完成，成功 {successCount} 条，失败 {failCount} 条"
-                : $"模拟发布完成，成功 {successCount} 条";
-            return result;
+            return await _eventRegisterService.SimulatePublishAsync(request, HttpContext.RequestAborted);
         }
 
         private async Task<IActionResult> PublishErrorAsync(string error, EventbusRegisterList register, EventbusRegisterPublishRequest request)
         {
-            var applications = await _db.Queryable<Applications>()
-                .OrderBy(x => x.ClientId)
-                .ToListAsync();
+            var applications = await _eventRegisterService.GetApplicationsAsync();
             ViewData["Error"] = error;
-            return View(new EventbusRegisterPublishViewModel
+            return View(new EventbusRegisterPublishResponse
             {
                 Register = register,
                 Applications = applications,
@@ -247,84 +107,31 @@ namespace Samples.DotNetCore.EventBus.Controllers
         }
 
         /// <summary>
-        /// 生成业务编号：ord_ + 4 位随机数（如 ord_0001）
-        /// </summary>
-        private static string GenerateBizNo()
-        {
-            return "ord_" + Random.Shared.Next(1, 10000).ToString("D4");
-        }
-
-        private static readonly JsonSerializerOptions _signJsonOptions = new JsonSerializerOptions
-        {
-            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        };
-
-        /// <summary>
         /// 注册事件-获取参数签名（展示签名参数拼接过程）
         /// </summary>
         [HttpPost("GetSign")]
         public async Task<IActionResult> GetSign(string id, string parameters, string secret)
         {
-            if (string.IsNullOrEmpty(id))
-            {
-                return Json(new { success = false, message = "缺少注册事件id" });
-            }
-            var register = await _db.Queryable<EventbusRegisterList>()
-                .Where(x => x.Id == id)
-                .FirstAsync();
-            if (register == null)
-            {
-                return Json(new { success = false, message = "注册事件不存在" });
-            }
-
-            var raw = string.IsNullOrWhiteSpace(parameters) ? register.EventParams : parameters;
-            if (string.IsNullOrWhiteSpace(raw))
-            {
-                return Json(new { success = false, message = "请输入请求参数或配置事件参数示例" });
-            }
-
-            Dictionary<string, object> dict;
             try
             {
-                dict = JsonSerializer.Deserialize<Dictionary<string, object>>(raw, _signJsonOptions);
-            }
-            catch
-            {
-                return Json(new { success = false, message = "请求参数不是合法的json对象" });
-            }
-            if (dict == null || dict.Count == 0)
-            {
-                return Json(new { success = false, message = "请求参数不是合法的json对象" });
-            }
-
-            secret ??= string.Empty;
-            var paramList = new List<object>();
-            var concat = string.Empty;
-            foreach (var item in dict.OrderBy(x => x.Key))
-            {
-                if (item.Key.ToLower() == "sign")
+                var sign = await _eventRegisterService.GetSignAsync(id, parameters, secret);
+                return Json(new
                 {
-                    continue;
-                }
-                var value = $"{item.Value}";
-                paramList.Add(new { key = item.Key.ToLower(), value });
-                concat += $"{item.Key.ToLower()}={value}&";
+                    success = true,
+                    eventName = sign.EventName,
+                    eventCode = sign.EventCode,
+                    raw = sign.Raw,
+                    parameters = sign.Parameters,
+                    concat = sign.Concat,
+                    secret = sign.Secret,
+                    signData = sign.SignData,
+                    sign = sign.Sign,
+                });
             }
-            var signData = concat + secret;
-            var sign = EncryptExtension.GetSignMd5(dict, secret);
-
-            return Json(new
+            catch (BusOperationException ex)
             {
-                success = true,
-                eventName = register.EventName,
-                eventCode = register.EventCode,
-                raw,
-                parameters = paramList,
-                concat,
-                secret,
-                signData,
-                sign,
-            });
+                return Json(new { success = false, message = ex.Message });
+            }
         }
 
         /// <summary>
@@ -333,39 +140,15 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpPost("GetPublishSign")]
         public async Task<IActionResult> GetPublishSign(string clientId, string eventData)
         {
-            if (string.IsNullOrWhiteSpace(clientId))
-            {
-                return Json(new { success = false, message = "发布应用不能为空" });
-            }
-            if (string.IsNullOrWhiteSpace(eventData))
-            {
-                return Json(new { success = false, message = "事件数据不能为空" });
-            }
-
-            var application = await _db.Queryable<Applications>()
-                .Where(x => x.ClientId == clientId)
-                .FirstAsync();
-            if (application == null || application.Status != 1)
-            {
-                return Json(new { success = false, message = "发布应用不存在或已禁用" });
-            }
-
-            Dictionary<string, object> dict;
             try
             {
-                dict = JsonSerializer.Deserialize<Dictionary<string, object>>(eventData, _signJsonOptions);
+                var sign = await _eventRegisterService.GetPublishSignAsync(clientId, eventData);
+                return Json(new { success = true, sign });
             }
-            catch
+            catch (BusOperationException ex)
             {
-                return Json(new { success = false, message = "事件数据不是合法的json对象" });
+                return Json(new { success = false, message = ex.Message });
             }
-            if (dict == null || dict.Count == 0)
-            {
-                return Json(new { success = false, message = "事件数据不是合法的json对象" });
-            }
-
-            var sign = EncryptExtension.GetSignMd5(dict, application.ClientSecret);
-            return Json(new { success = true, sign });
         }
 
         /// <summary>
@@ -375,9 +158,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpGet("Create")]
         public async Task<IActionResult> Create()
         {
-            ViewBag.Groups = await _db.Queryable<EventbusGroup>()
-                .OrderBy(x => x.Sort)
-                .ToListAsync();
+            ViewBag.Groups = await _eventRegisterService.GetGroupsAsync();
             return View();
         }
 
@@ -389,59 +170,13 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpPost("Create")]
         public async Task<IActionResult> Create([FromForm] EventbusRegisterListCreateRequest request)
         {
-            if (string.IsNullOrEmpty(request.EventCode))
+            try
             {
-                ViewData["Error"] = "事件编码不能为空";
-                return await Create();
+                await _eventRegisterService.CreateAsync(request, HttpContext.RequestAborted);
             }
-            if (string.IsNullOrEmpty(request.EventName))
+            catch (BusOperationException ex)
             {
-                ViewData["Error"] = "事件名称不能为空";
-                return await Create();
-            }
-            if (string.IsNullOrEmpty(request.GroupCode))
-            {
-                ViewData["Error"] = "请选择事件分组";
-                return await Create();
-            }
-            var group = await _db.Queryable<EventbusGroup>()
-                .Where(x => x.GroupCode == request.GroupCode)
-                .FirstAsync();
-            if (group == null)
-            {
-                ViewData["Error"] = "事件分组不存在";
-                return await Create();
-            }
-            var isExists = await _db.Queryable<EventbusRegisterList>()
-                .Where(x => x.EventName == request.EventName)
-                .AnyAsync();
-            if (isExists)
-            {
-                ViewData["Error"] = "请勿重复注册名称相同的事件";
-                return await Create();
-            }
-            var isCodeExists = await _db.Queryable<EventbusRegisterList>()
-                .Where(x => x.EventCode == request.EventCode)
-                .AnyAsync();
-            if (isCodeExists)
-            {
-                ViewData["Error"] = "请勿重复注册编码相同的事件";
-                return await Create();
-            }
-            var model = new EventbusRegisterList
-            {
-                Id = IdGenerateExtension.NewSequentialGuid(),
-                EventCode = request.EventCode,
-                EventName = request.EventName,
-                EventParams = request.EventParams,
-                GroupCode = group.GroupCode,
-                GroupName = group.GroupName,
-                CreatedTime = DateTime.Now,
-            };
-            var result = await _db.Insertable<EventbusRegisterList>(model).ExecuteCommandAsync();
-            if (result <= 0)
-            {
-                ViewData["Error"] = "注册事件失败";
+                ViewData["Error"] = ex.Message;
                 return await Create();
             }
             return Redirect("Index");
@@ -459,16 +194,12 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<EventbusRegisterList>()
-                .Where(x => x.Id == id)
-                .FirstAsync();
+            var model = await _eventRegisterService.GetByIdAsync(id);
             if (model == null)
             {
                 return Redirect("Index");
             }
-            ViewBag.Groups = await _db.Queryable<EventbusGroup>()
-                .OrderBy(x => x.Sort)
-                .ToListAsync();
+            ViewBag.Groups = await _eventRegisterService.GetGroupsAsync();
             return View(model);
         }
 
@@ -484,64 +215,19 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<EventbusRegisterList>()
-                .Where(x => x.Id == request.Id)
-                .FirstAsync();
+            var model = await _eventRegisterService.GetByIdAsync(request.Id);
             if (model == null)
             {
                 return Redirect("Index");
             }
-            ViewBag.Groups = await _db.Queryable<EventbusGroup>()
-                .OrderBy(x => x.Sort)
-                .ToListAsync();
-            if (string.IsNullOrEmpty(request.EventCode))
+            ViewBag.Groups = await _eventRegisterService.GetGroupsAsync();
+            try
             {
-                ViewData["Error"] = "事件编码不能为空";
-                return View(model);
+                await _eventRegisterService.UpdateAsync(model, request, HttpContext.RequestAborted);
             }
-            if (string.IsNullOrEmpty(request.EventName))
+            catch (BusOperationException ex)
             {
-                ViewData["Error"] = "事件名称不能为空";
-                return View(model);
-            }
-            if (string.IsNullOrEmpty(request.GroupCode))
-            {
-                ViewData["Error"] = "请选择事件分组";
-                return View(model);
-            }
-            var group = await _db.Queryable<EventbusGroup>()
-                .Where(x => x.GroupCode == request.GroupCode)
-                .FirstAsync();
-            if (group == null)
-            {
-                ViewData["Error"] = "事件分组不存在";
-                return View(model);
-            }
-            var isExists = await _db.Queryable<EventbusRegisterList>()
-                .Where(x => x.EventName == request.EventName && x.Id != request.Id)
-                .AnyAsync();
-            if (isExists)
-            {
-                ViewData["Error"] = "请勿重复注册名称相同的事件";
-                return View(model);
-            }
-            var isCodeExists = await _db.Queryable<EventbusRegisterList>()
-                .Where(x => x.EventCode == request.EventCode && x.Id != request.Id)
-                .AnyAsync();
-            if (isCodeExists)
-            {
-                ViewData["Error"] = "请勿重复注册编码相同的事件";
-                return View(model);
-            }
-            model.EventCode = request.EventCode;
-            model.EventName = request.EventName;
-            model.EventParams = request.EventParams;
-            model.GroupCode = group.GroupCode;
-            model.GroupName = group.GroupName;
-            var result = await _db.Updateable(model).ExecuteCommandAsync();
-            if (result <= 0)
-            {
-                ViewData["Error"] = "保存失败";
+                ViewData["Error"] = ex.Message;
                 return View(model);
             }
             return Redirect("Index");
@@ -559,9 +245,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<EventbusRegisterList>()
-                .Where(x => x.Id == id)
-                .FirstAsync();
+            var model = await _eventRegisterService.GetByIdAsync(id);
             if (model == null)
             {
                 return Redirect("Index");
@@ -577,13 +261,16 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpPost("Delete")]
         public async Task<IActionResult> Delete(string id)
         {
-            var result = await _db.Deleteable<EventbusRegisterList>().Where(x => x.Id == id).ExecuteCommandAsync();
-            if (result <= 0)
+            try
             {
-                ViewData["Error"] = "删除失败";
+                await _eventRegisterService.DeleteAsync(id, HttpContext.RequestAborted);
+                return Redirect("Index");
+            }
+            catch (BusOperationException ex) when (ex.Message == "删除失败")
+            {
+                ViewData["Error"] = ex.Message;
                 return View();
             }
-            return Redirect("Index");
         }
     }
 }

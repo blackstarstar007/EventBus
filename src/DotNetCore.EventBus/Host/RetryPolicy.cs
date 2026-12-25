@@ -47,7 +47,7 @@ public sealed class RetryPolicy : IRetryPolicy
     {
         if (string.IsNullOrWhiteSpace(value))
         {
-            return null;
+            return Array.Empty<int>();
         }
         var parts = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var result = new List<int>(parts.Length);
@@ -58,6 +58,6 @@ public sealed class RetryPolicy : IRetryPolicy
                 result.Add(minutes);
             }
         }
-        return result.Count > 0 ? result.ToArray() : null;
+        return result.ToArray();
     }
 }

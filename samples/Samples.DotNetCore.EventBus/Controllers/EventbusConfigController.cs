@@ -1,6 +1,5 @@
-using DotNetCore.EventBus.Infrastructure.Dto;
+using DotNetCore.EventBus.Dto;
 using DotNetCore.EventBus.Infrastructure.Models;
-using DotNetCore.EventBus.Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -47,8 +46,8 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 })
                 .OrderByDescending(x => x.Id)
                 .ToPageListAsync(request.PageIndex, request.PageSize, total);
-            var page = new PaginationViewModel<EventbusConfigResponse>(request.PageIndex, request.PageSize, data, total);
-            return View(new EventbusConfigViewModel() { Page = page, Providers = ProviderOptions });
+            var page = new PaginationResponse<EventbusConfigResponse>(request.PageIndex, request.PageSize, data, total);
+            return View(new EventbusConfigPageResponse() { Page = page, Providers = ProviderOptions });
         }
 
         /// <summary>

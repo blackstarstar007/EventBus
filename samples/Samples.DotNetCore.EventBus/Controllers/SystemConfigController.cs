@@ -1,8 +1,8 @@
 using DotNetCore.EventBus.Infrastructure.Options;
+using DotNetCore.EventBus.Dto;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Samples.DotNetCore.EventBus.Options;
-using Samples.DotNetCore.EventBus.ViewModels;
 
 namespace Samples.DotNetCore.EventBus.Controllers
 {
@@ -28,7 +28,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpGet("Index")]
         public IActionResult Index()
         {
-            var model = new SystemConfigViewModel
+            var model = new SystemConfigResponse
             {
                 Provider = _eventbusOptions.Provider,
                 Prefix = _eventbusOptions.Prefix,

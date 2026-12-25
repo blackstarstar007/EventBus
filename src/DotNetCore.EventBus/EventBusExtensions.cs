@@ -1,6 +1,7 @@
-﻿using DotNetCore.EventBus.Default;
+using DotNetCore.EventBus.Default;
 using DotNetCore.EventBus.Host;
 using DotNetCore.EventBus.Infrastructure.Abstractions;
+using DotNetCore.EventBus.IServices;
 using DotNetCore.EventBus.Infrastructure.Cache;
 using DotNetCore.EventBus.Infrastructure.Http;
 using DotNetCore.EventBus.Infrastructure.Options;
@@ -42,6 +43,14 @@ namespace DotNetCore.EventBus
             services.AddSingleton<MysqlInitialization>();
             // 事件发布服务
             services.AddScoped<IEventPublishService, EventPublishService>();
+            // 应用服务
+            services.AddScoped<IApplicationService, ApplicationService>();
+            services.AddScoped<IEventGroupService, EventGroupService>();
+            services.AddScoped<IEventRegisterService, EventRegisterService>();
+            services.AddScoped<IEventSubscribeService, EventSubscribeService>();
+            services.AddScoped<IEventMessageService, EventMessageService>();
+            services.AddScoped<IHomeService, HomeService>();
+            services.AddScoped<IEventBusOpenApiService, EventBusOpenApiService>();
             // 监听消息
             services.AddEventBusHostServices();
 

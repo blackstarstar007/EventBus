@@ -1,14 +1,8 @@
-﻿using DotNetCore.EventBus.Infrastructure.Dto;
-using DotNetCore.EventBus.Infrastructure.IdGenerate;
+using DotNetCore.EventBus.IServices;
+using DotNetCore.EventBus.Dto;
+using DotNetCore.EventBus.Infrastructure.Filter;
 using DotNetCore.EventBus.Infrastructure.Models;
-using DotNetCore.EventBus.Infrastructure.Options;
-using DotNetCore.EventBus.Infrastructure.Paged;
-using DotNetCore.EventBus.Infrastructure.Results;
-using DotNetCore.EventBus.Infrastructure.ViewModel;
-using GroupOrder.EventBus.Worker.Host;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
-using SqlSugar;
 
 namespace Samples.DotNetCore.EventBus.Controllers
 {
@@ -18,17 +12,14 @@ namespace Samples.DotNetCore.EventBus.Controllers
     [Route("[controller]")]
     public class EventGroupController : Controller
     {
-        private readonly ILogger<EventGroupController> _logger;
-        private readonly ISqlSugarClient _db;
-        private readonly IGroupConsumerManager _groupConsumerManager;
+        private readonly IEventGroupService _eventGroupService;
 
-        public EventGroupController(ILogger<EventGroupController> logger,
-            ISqlSugarClient db,
-            IGroupConsumerManager groupConsumerManager)
+        /// <summary>
+        /// 构造函数
+        /// </summary>
+        public EventGroupController(IEventGroupService eventGroupService)
         {
-            _logger = logger;
-            _db = db;
-            _groupConsumerManager = groupConsumerManager;
+            _eventGroupService = eventGroupService;
         }
 
         /// <summary>
@@ -39,26 +30,8 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpGet("Index")]
         public async Task<IActionResult> Index(EventbusGroupRequest request)
         {
-            var result = new ResultMessage<PaginationViewModel<EventbusGroupResponse>>();
-            RefAsync<int> total = new();
-            var data = await _db.Queryable<EventbusGroup>()
-                 .WhereIF(!string.IsNullOrEmpty(request.GroupName), x => x.GroupName == request.GroupName)
-                .Select(x => new EventbusGroupResponse()
-                {
-                    Id = x.Id,
-                    GroupCode = x.GroupCode,
-                    GroupName = x.GroupName,
-                    Sort = x.Sort,
-                    CreatedBy = x.CreatedBy,
-                    CreatedName = x.CreatedName,
-                    CreatedTime = x.CreatedTime,
-                    IsRunning = SqlFunc.IIF(x.IsRunning == true, true, false),
-                    IsBuiltIn = SqlFunc.IIF(x.IsBuiltIn == true, true, false),
-                })
-                .OrderByDescending(x => x.CreatedTime)
-                .ToPageListAsync(request.PageIndex, request.PageSize, total);
-            var page = new PaginationViewModel<EventbusGroupResponse>(request.PageIndex, request.PageSize, data, total);
-            return View(new EventbusGroupViewModel() { Page = page });
+            var page = await _eventGroupService.GetPageAsync(request);
+            return View(new EventbusGroupPageResponse() { Page = page });
         }
 
         /// <summary>
@@ -67,29 +40,15 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpPost("Start")]
         public async Task<IActionResult> Start(string id)
         {
-            var group = await _db.Queryable<EventbusGroup>()
-                .Where(x => x.Id == id)
-                .FirstAsync();
-            if (group == null)
+            try
             {
-                TempData["Error"] = "分组不存在";
-                return Redirect("Index");
+                var message = await _eventGroupService.StartAsync(id, HttpContext.RequestAborted);
+                TempData["Success"] = message;
             }
-            var topics = await _db.Queryable<EventbusRegisterList>()
-                .Where(x => x.GroupCode == group.GroupCode)
-                .Select(x => x.EventCode)
-                .ToListAsync();
-            var (ok, message) = await _groupConsumerManager.StartAsync(group.GroupCode, topics);
-            if (!ok)
+            catch (BusOperationException ex)
             {
-                TempData["Error"] = message;
-                return Redirect("Index");
+                TempData["Error"] = ex.Message;
             }
-            group.IsRunning = true;
-            await _db.Updateable(group)
-                .UpdateColumns(x => new { x.IsRunning })
-                .ExecuteCommandAsync();
-            TempData["Success"] = $"分组【{group.GroupName}】{message}";
             return Redirect("Index");
         }
 
@@ -99,20 +58,15 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpPost("Stop")]
         public async Task<IActionResult> Stop(string id)
         {
-            var group = await _db.Queryable<EventbusGroup>()
-                .Where(x => x.Id == id)
-                .FirstAsync();
-            if (group == null)
+            try
             {
-                TempData["Error"] = "分组不存在";
-                return Redirect("Index");
+                var message = await _eventGroupService.StopAsync(id, HttpContext.RequestAborted);
+                TempData["Success"] = message;
             }
-            var (ok, message) = await _groupConsumerManager.StopAsync(group.GroupCode);
-            group.IsRunning = false;
-            await _db.Updateable(group)
-                .UpdateColumns(x => new { x.IsRunning })
-                .ExecuteCommandAsync();
-            TempData["Success"] = ok ? $"分组【{group.GroupName}】{message}" : $"分组【{group.GroupName}】已停止";
+            catch (BusOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
+            }
             return Redirect("Index");
         }
 
@@ -126,19 +80,11 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var group = await _db.Queryable<EventbusGroup>()
-                .Where(x => x.Id == id)
-                .FirstAsync();
-            if (group == null)
+            var viewModel = await _eventGroupService.GetLogsViewModelAsync(id);
+            if (viewModel == null)
             {
                 return Redirect("Index");
             }
-            var viewModel = new EventbusGroupLogViewModel
-            {
-                Group = group,
-                IsRunning = group.IsRunning == true,
-                Logs = _groupConsumerManager.GetLogs(group.GroupCode).ToList(),
-            };
             return View(viewModel);
         }
 
@@ -148,14 +94,11 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpGet("GetLogs")]
         public async Task<IActionResult> GetLogs(string groupCode, int take = 200)
         {
-            var group = await _db.Queryable<EventbusGroup>()
-                .Where(x => x.GroupCode == groupCode)
-                .FirstAsync();
-            var logs = _groupConsumerManager.GetLogs(groupCode, take);
+            var (isRunning, logs) = await _eventGroupService.GetLogsAsync(groupCode, take);
             return Json(new
             {
                 success = true,
-                isRunning = group?.IsRunning == true,
+                isRunning,
                 logs,
             });
         }
@@ -163,12 +106,10 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// <summary>
         /// 事件分组-新增
         /// </summary>
-        /// <param name="request"></param>
         /// <returns></returns>
         [HttpGet("Create")]
-        public async Task<IActionResult> Create()
+        public IActionResult Create()
         {
-            await Task.CompletedTask;
             return View();
         }
 
@@ -180,44 +121,17 @@ namespace Samples.DotNetCore.EventBus.Controllers
         [HttpPost("Create")]
         public async Task<IActionResult> Create([FromForm] EventbusGroupCreateRequest request)
         {
-            if (string.IsNullOrWhiteSpace(request.GroupCode))
+            try
             {
-                ViewData["Error"] = "分组编码不能为空";
-                return View();
+                await _eventGroupService.CreateAsync(request, HttpContext.RequestAborted);
             }
-            if (string.IsNullOrWhiteSpace(request.GroupName))
+            catch (BusOperationException ex)
             {
-                ViewData["Error"] = "分组名称不能为空";
-                return View();
-            }
-            var isExists = await _db.Queryable<EventbusGroup>()
-                .Where(x => x.GroupCode == request.GroupCode)
-                .AnyAsync();
-            if (isExists)
-            {
-                ViewData["Error"] = "分组编码已存在";
-                return View();
-            }
-            var model = new EventbusGroup
-            {
-                Id = IdGenerateExtension.NewSequentialGuid(),
-                GroupCode = request.GroupCode,
-                GroupName = request.GroupName,
-                Sort = request.Sort,
-                Remark = request.Remark,
-                CreatedBy = "1",
-                CreatedName = "1",
-                CreatedTime = DateTime.Now
-            };
-            var result = await _db.Insertable<EventbusGroup>(model).ExecuteCommandAsync();
-            if (result <= 0)
-            {
-                ViewData["Error"] = "创建失败";
+                ViewData["Error"] = ex.Message;
                 return View();
             }
             return Redirect("Index");
         }
-
 
         /// <summary>
         /// 事件分组-编辑
@@ -231,19 +145,20 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<EventbusGroup>()
-                .Where(x => x.Id == id)
-                .FirstAsync();
-            if (model == null)
+            try
             {
+                var model = await _eventGroupService.GetEditableAsync(id);
+                if (model == null)
+                {
+                    return Redirect("Index");
+                }
+                return View(model);
+            }
+            catch (BusOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
                 return Redirect("Index");
             }
-            if (model.IsBuiltIn == true)
-            {
-                TempData["Error"] = "默认事件分组不允许编辑";
-                return Redirect("Index");
-            }
-            return View(model);
         }
 
         /// <summary>
@@ -258,44 +173,27 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<EventbusGroup>()
-                .Where(x => x.Id == request.Id)
-                .FirstAsync();
+            EventbusGroup model;
+            try
+            {
+                model = await _eventGroupService.GetEditableAsync(request.Id);
+            }
+            catch (BusOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
+                return Redirect("Index");
+            }
             if (model == null)
             {
                 return Redirect("Index");
             }
-            if (model.IsBuiltIn == true)
+            try
             {
-                TempData["Error"] = "默认事件分组不允许编辑";
-                return Redirect("Index");
+                await _eventGroupService.UpdateAsync(model, request, HttpContext.RequestAborted);
             }
-            if (string.IsNullOrEmpty(request.GroupCode))
+            catch (BusOperationException ex)
             {
-                ViewData["Error"] = "分组编码不能为空";
-                return View(model);
-            }
-            if (string.IsNullOrEmpty(request.GroupName))
-            {
-                ViewData["Error"] = "分组名称不能为空";
-                return View(model);
-            }
-            var isExists = await _db.Queryable<EventbusGroup>()
-                .Where(x => x.GroupCode == request.GroupCode && x.Id != request.Id)
-                .AnyAsync();
-            if (isExists)
-            {
-                ViewData["Error"] = "分组编码已存在";
-                return View(model);
-            }
-            model.GroupCode = request.GroupCode;
-            model.GroupName = request.GroupName;
-            model.Sort = request.Sort;
-            model.Remark = request.Remark;
-            var result = await _db.Updateable(model).ExecuteCommandAsync();
-            if (result <= 0)
-            {
-                ViewData["Error"] = "保存失败";
+                ViewData["Error"] = ex.Message;
                 return View(model);
             }
             return Redirect("Index");
@@ -313,9 +211,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 return Redirect("Index");
             }
-            var model = await _db.Queryable<EventbusGroup>()
-                .Where(x => x.Id == id)
-                .FirstAsync();
+            var model = await _eventGroupService.GetByIdAsync(id);
             if (model == null)
             {
                 return Redirect("Index");
@@ -326,31 +222,26 @@ namespace Samples.DotNetCore.EventBus.Controllers
         /// <summary>
         /// 事件分组-删除
         /// </summary>
-        /// <param name="request"></param>
+        /// <param name="id"></param>
         /// <returns></returns>
         [HttpPost("Delete")]
         public async Task<IActionResult> Delete(string id)
         {
-            var group = await _db.Queryable<EventbusGroup>()
-                .Where(x => x.Id == id)
-                .FirstAsync();
-            if (group == null)
+            try
             {
-                TempData["Error"] = "分组不存在";
+                await _eventGroupService.DeleteAsync(id, HttpContext.RequestAborted);
                 return Redirect("Index");
             }
-            if (group.IsBuiltIn == true)
+            catch (BusOperationException ex) when (ex.Message == "删除失败")
             {
-                TempData["Error"] = "内置事件分组不允许删除";
-                return Redirect("Index");
-            }
-            var result = await _db.Deleteable<EventbusGroup>(id).ExecuteCommandAsync();
-            if (result <= 0)
-            {
-                ViewData["Error"] = "删除失败";
+                ViewData["Error"] = ex.Message;
                 return View();
             }
-            return Redirect("Index");
+            catch (BusOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
+                return Redirect("Index");
+            }
         }
     }
 }

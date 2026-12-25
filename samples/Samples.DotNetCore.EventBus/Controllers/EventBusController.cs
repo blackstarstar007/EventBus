@@ -1,4 +1,4 @@
-﻿using DotNetCore.EventBus.Infrastructure.Filter;
+using DotNetCore.EventBus.Infrastructure.Filter;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Models.Enums;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +7,7 @@ using SqlSugar;
 using DotNetCore.EventBus.Infrastructure.Results;
 using DotNetCore.EventBus.Infrastructure.Paged;
 using ICacheService = DotNetCore.EventBus.Infrastructure.Cache.ICacheService;
-using DotNetCore.EventBus.Infrastructure.Dto;
+using DotNetCore.EventBus.Dto;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Abstractions;

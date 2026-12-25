@@ -1,5 +1,6 @@
 using System.Text.Json;
 using DotNetCore.EventBus.Infrastructure.Abstractions;
+using DotNetCore.EventBus.IServices;
 using DotNetCore.EventBus.Infrastructure.Encrypt;
 using DotNetCore.EventBus.Infrastructure.Filter;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
