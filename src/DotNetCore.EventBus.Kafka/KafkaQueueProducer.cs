@@ -15,7 +15,7 @@ public class KafkaQueueProducer : IQueueProducer, IDisposable
 {
     private const string ServiceDesc = "【事件总线】";
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private static readonly JsonSerializerOptions _jsonOptions = new()
     {
         // 允许中文、特殊符号等不被转义
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
@@ -70,7 +70,7 @@ public class KafkaQueueProducer : IQueueProducer, IDisposable
             EventCode = eventCode,
             EventData = eventData,
         };
-        var payload = JsonSerializer.Serialize(message, JsonOptions);
+        var payload = JsonSerializer.Serialize(message, _jsonOptions);
 
         try
         {

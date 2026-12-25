@@ -1,4 +1,3 @@
-using Microsoft.International.Converters.PinYinConverter;
 using Snowflake.Core;
 
 namespace DotNetCore.EventBus.Infrastructure.IdGenerate;

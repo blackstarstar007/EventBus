@@ -1,0 +1,70 @@
+@model DotNetCore.EventBus.Dto.ApplicationCreateRequest
+@{
+    Layout = "_EventBusLayout";
+}
+@{
+    ViewData["Title"] = "新增应用";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-end align-items-center mb-4">
+        <a href="Index" class="btn btn-back">
+            <i class="bi bi-arrow-left"></i> 返回列表
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <form method="post" action="Create">
+                        @if (ViewData["Error"] != null)
+                        {
+                            <div class="alert alert-danger">@ViewData["Error"]</div>
+                        }
+
+                        <div class="mb-3">
+                            <label class="form-label">应用ID</label>
+                            <input class="form-control" name="ClientId" value="@Model?.ClientId"
+                                   placeholder="请输入应用ID" />
+                            <small class="form-text text-muted">应用ID需唯一，不能包含空格，用于标识订阅或发布应用</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">应用描述</label>
+                            <textarea class="form-control" name="AppDescription" rows="3"
+                                      placeholder="请输入应用描述（选填）">@Model?.AppDescription</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">应用状态</label>
+                            <select class="form-select" name="Status">
+                                <option value="1" selected="@(Model == null || Model.Status == 1)">启用</option>
+                                <option value="0" selected="@(Model != null && Model.Status == 0)">禁用</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">备注</label>
+                            <textarea class="form-control" name="Remark" rows="3"
+                                      placeholder="请输入备注（选填）">@Model?.Remark</textarea>
+                        </div>
+
+                        <div class="alert alert-light border small mb-0">
+                            <i class="bi bi-info-circle"></i> 应用密钥将由系统自动生成，创建后可在详情页查看。
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <button type="reset" class="btn btn-reset me-md-2">
+                                <i class="bi bi-arrow-clockwise"></i> 重置
+                            </button>
+                            <button type="submit" class="btn btn-save">
+                                <i class="bi bi-check-circle"></i> 保存
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using DotNetCore.EventBus.Infrastructure.Abstractions;
+using DotNetCore.EventBus.IServices;
 using DotNetCore.EventBus.Infrastructure.Encrypt;
-using DotNetCore.EventBus.Infrastructure.Filter;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Models.Enums;
@@ -9,6 +9,7 @@ using DotNetCore.EventBus.Infrastructure.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SqlSugar;
+using DotNetCore.EventBus.Infrastructure.Exceptions;
 
 namespace DotNetCore.EventBus.Services;
 
@@ -71,16 +72,16 @@ public class EventPublishService : IEventPublishService
         }
         catch (JsonException)
         {
-            throw new BusOperationException("事件数据不是合法的json对象，无法验证签名");
+            throw new BusinessException("事件数据不是合法的json对象，无法验证签名");
         }
         if (parameters == null || parameters.Count == 0)
         {
-            throw new BusOperationException("事件数据不是合法的json对象，无法验证签名");
+            throw new BusinessException("事件数据不是合法的json对象，无法验证签名");
         }
         var expectedSign = EncryptExtension.GetSignMd5(parameters, secret);
         if (!string.Equals(expectedSign, sign, StringComparison.OrdinalIgnoreCase))
         {
-            throw new BusOperationException("签名验证失败，请检查签名参数");
+            throw new BusinessException("签名验证失败，请检查签名参数");
         }
     }
 
@@ -94,7 +95,7 @@ public class EventPublishService : IEventPublishService
     {
         if (register == null)
         {
-            throw new BusOperationException("注册事件不存在，无法发布消息");
+            throw new BusinessException("注册事件不存在，无法发布消息");
         }
 
         var eventId = string.IsNullOrWhiteSpace(command.EventId)
@@ -105,7 +106,7 @@ public class EventPublishService : IEventPublishService
             .AnyAsync();
         if (isEventIdExists)
         {
-            throw new BusOperationException($"事件ID【{eventId}】已存在，请勿重复发布");
+            throw new BusinessException($"事件ID【{eventId}】已存在，请勿重复发布");
         }
 
         var record = new EventbusPublishMessageRecord
@@ -133,7 +134,7 @@ public class EventPublishService : IEventPublishService
         var insertResult = await _db.Insertable(record).ExecuteCommandAsync();
         if (insertResult <= 0)
         {
-            throw new BusOperationException("发布消息失败，插入数据库失败");
+            throw new BusinessException("发布消息失败，插入数据库失败");
         }
 
         await _queueProducer.EnqueueAsync(register.GroupCode, register.EventCode, eventId, command.EventData, ct);

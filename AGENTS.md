@@ -152,7 +152,7 @@ samples/Samples.<Product>/
 
 ### 5.2 返回与异常
 
-- JSON 接口统一返回 `ResultMessage<T>`：成功使用 `result.SetSuccess(data)`（`Code = "success"`、`Msg = "ok"`）；失败不手工拼错误对象，统一抛业务异常（如 `BusOperationException("中文错误信息")`）。
+- JSON 接口统一返回 `ResultMessage<T>`：成功使用 `result.SetSuccess(data)`（`Code = "success"`、`Msg = "ok"`）；失败不手工拼错误对象，统一抛业务异常（如 `BusinessException("中文错误信息")`）。
 - 业务校验失败、记录不存在、重复提交等均抛业务异常；只有在统一异常处理已注册时才能依赖异常自动转 JSON。新建项目必须在 `Program.cs` 中注册全局异常处理，保证异常返回 `{ code, msg }`。
 - 不向接口调用方暴露堆栈、SQL、连接串、密钥等内部信息。
 - 参数校验在接口入口完成，不依赖前端校验保证数据正确。
@@ -216,7 +216,7 @@ samples/Samples.<Product>/
 ### 7.3 各能力实现约束
 
 - **Create（创建）**
-  - 校验必填项、格式、长度与唯一性；不通过时抛 `BusOperationException` 并给出具体中文字段提示。
+  - 校验必填项、格式、长度与唯一性；不通过时抛 `BusinessException` 并给出具体中文字段提示。
   - 使用 `IdGenerateExtension.NewSequentialGuid()` 生成主键；设置 `CreatedBy` / `CreatedName` / `CreatedTime = DateTime.Now`（示例项目可用固定操作人，但字段必须赋值）。
   - 插入后校验影响行数，失败抛业务异常；成功返回 `true`。
   - 记录写操作日志（包含关键业务标识）。

@@ -1,4 +1,4 @@
-using DotNetCore.EventBus.Infrastructure.Filter;
+using DotNetCore.EventBus.Infrastructure.Exceptions;
 
 namespace DotNetCore.EventBus.Host.Processor;
 
@@ -65,7 +65,7 @@ public class DefaultProcessorFacotory : IProcessorFacotory
         var result = _processors?.FirstOrDefault();
         if (result == null)
         {
-            throw new BusOperationException("创建默认处理器实例失败");
+            throw new BusinessException("创建默认处理器实例失败");
         }
         return result;
     }
