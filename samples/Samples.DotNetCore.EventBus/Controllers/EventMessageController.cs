@@ -1,7 +1,7 @@
 using DotNetCore.EventBus.IServices;
 using DotNetCore.EventBus.Dto;
-using DotNetCore.EventBus.Infrastructure.Filter;
 using Microsoft.AspNetCore.Mvc;
+using DotNetCore.EventBus.Infrastructure.Exceptions;
 
 namespace Samples.DotNetCore.EventBus.Controllers
 {
@@ -139,7 +139,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 TempData[successCount == totalCount ? "Success" : "Error"] =
                     $"批量重试完成，成功 {successCount} 条，失败 {totalCount - successCount} 条";
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 TempData["Error"] = ex.Message;
             }

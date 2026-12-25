@@ -1,12 +1,12 @@
 using DotNetCore.EventBus.Infrastructure.Abstractions;
 using DotNetCore.EventBus.IServices;
 using DotNetCore.EventBus.Dto;
-using DotNetCore.EventBus.Infrastructure.Filter;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SqlSugar;
+using DotNetCore.EventBus.Infrastructure.Exceptions;
 
 namespace DotNetCore.EventBus.Services;
 
@@ -43,20 +43,20 @@ public class EventBusOpenApiService : IEventBusOpenApiService
         _logger.LogInformation("【事件总线】，发送事件消息，{@request}", request);
         if (string.IsNullOrEmpty(request.ClientId))
         {
-            throw new BusOperationException("应用id不能为空");
+            throw new BusinessException("应用id不能为空");
         }
         if (string.IsNullOrEmpty(request.EventCode))
         {
-            throw new BusOperationException("发布消息代码不能为空");
+            throw new BusinessException("发布消息代码不能为空");
         }
         if (string.IsNullOrEmpty(request.EventData))
         {
-            throw new BusOperationException("发布消息内容不能为空");
+            throw new BusinessException("发布消息内容不能为空");
         }
         var register = await _eventPublishService.GetRegisterByEventCodeAsync(request.EventCode);
         if (register == null)
         {
-            throw new BusOperationException("未注册的事件代码，发布消息失败");
+            throw new BusinessException("未注册的事件代码，发布消息失败");
         }
         var needValidateSign = _eventbusOptions.ValidateSign;
         if (needValidateSign)
@@ -66,11 +66,11 @@ public class EventBusOpenApiService : IEventBusOpenApiService
                 .FirstAsync();
             if (application == null || application.Status != 1)
             {
-                throw new BusOperationException("发布应用不存在或已禁用，无法验证签名");
+                throw new BusinessException("发布应用不存在或已禁用，无法验证签名");
             }
             if (string.IsNullOrWhiteSpace(request.Sign))
             {
-                throw new BusOperationException("签名参数不能为空");
+                throw new BusinessException("签名参数不能为空");
             }
             _eventPublishService.ValidatePublishSign(request.EventData, request.Sign, application.ClientSecret);
         }

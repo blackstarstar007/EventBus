@@ -55,11 +55,11 @@ namespace GroupOrder.EventBus.Worker.Host
     /// </summary>
     internal sealed class GroupConsumerHandle
     {
-        public string GroupCode { get; init; }= string.Empty;
-        public string TopicSignature { get; init; }= string.Empty;
+        public string GroupCode { get; init; } = string.Empty;
+        public string TopicSignature { get; init; } = string.Empty;
         public DateTime StartedAt { get; init; }
-        public CancellationTokenSource Cts { get; init; }= null!;
-        public Task RunningTask { get; init; }= Task.CompletedTask;
+        public CancellationTokenSource Cts { get; init; } = null!;
+        public Task RunningTask { get; init; } = Task.CompletedTask;
     }
 
     /// <summary>
@@ -325,7 +325,7 @@ namespace GroupOrder.EventBus.Worker.Host
                 .ToList();
         }
 
-        private void AddLog(string groupCode, string level, string message, string eventId = null)
+        private void AddLog(string groupCode, string level, string message, string eventId = null!)
         {
             var entity = new EventbusGroupLog
             {

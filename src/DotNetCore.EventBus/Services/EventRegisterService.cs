@@ -4,12 +4,12 @@ using DotNetCore.EventBus.Infrastructure.Abstractions;
 using DotNetCore.EventBus.IServices;
 using DotNetCore.EventBus.Dto;
 using DotNetCore.EventBus.Infrastructure.Encrypt;
-using DotNetCore.EventBus.Infrastructure.Filter;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Results;
 using Microsoft.Extensions.Logging;
 using SqlSugar;
+using DotNetCore.EventBus.Infrastructure.Exceptions;
 
 namespace DotNetCore.EventBus.Services;
 
@@ -131,11 +131,11 @@ public class EventRegisterService : IEventRegisterService
     {
         if (string.IsNullOrEmpty(request.ClientId))
         {
-            throw new BusOperationException("请选择发布应用");
+            throw new BusinessException("请选择发布应用");
         }
         if (string.IsNullOrWhiteSpace(request.EventData))
         {
-            throw new BusOperationException("事件数据不能为空");
+            throw new BusinessException("事件数据不能为空");
         }
         await _eventPublishService.PublishAsync(register, new EventPublishCommand
         {
@@ -230,20 +230,20 @@ public class EventRegisterService : IEventRegisterService
     {
         if (string.IsNullOrEmpty(id))
         {
-            throw new BusOperationException("缺少注册事件id");
+            throw new BusinessException("缺少注册事件id");
         }
         var register = await _db.Queryable<EventbusRegisterList>()
             .Where(x => x.Id == id)
             .FirstAsync();
         if (register == null)
         {
-            throw new BusOperationException("注册事件不存在");
+            throw new BusinessException("注册事件不存在");
         }
 
         var raw = string.IsNullOrWhiteSpace(parameters) ? register.EventParams : parameters;
         if (string.IsNullOrWhiteSpace(raw))
         {
-            throw new BusOperationException("请输入请求参数或配置事件参数示例");
+            throw new BusinessException("请输入请求参数或配置事件参数示例");
         }
 
         Dictionary<string, object>? dict;
@@ -253,11 +253,11 @@ public class EventRegisterService : IEventRegisterService
         }
         catch
         {
-            throw new BusOperationException("请求参数不是合法的json对象");
+            throw new BusinessException("请求参数不是合法的json对象");
         }
         if (dict == null || dict.Count == 0)
         {
-            throw new BusOperationException("请求参数不是合法的json对象");
+            throw new BusinessException("请求参数不是合法的json对象");
         }
 
         secret ??= string.Empty;
@@ -295,11 +295,11 @@ public class EventRegisterService : IEventRegisterService
     {
         if (string.IsNullOrWhiteSpace(clientId))
         {
-            throw new BusOperationException("发布应用不能为空");
+            throw new BusinessException("发布应用不能为空");
         }
         if (string.IsNullOrWhiteSpace(eventData))
         {
-            throw new BusOperationException("事件数据不能为空");
+            throw new BusinessException("事件数据不能为空");
         }
 
         var application = await _db.Queryable<Applications>()
@@ -307,7 +307,7 @@ public class EventRegisterService : IEventRegisterService
             .FirstAsync();
         if (application == null || application.Status != 1)
         {
-            throw new BusOperationException("发布应用不存在或已禁用");
+            throw new BusinessException("发布应用不存在或已禁用");
         }
 
         Dictionary<string, object>? dict;
@@ -317,11 +317,11 @@ public class EventRegisterService : IEventRegisterService
         }
         catch
         {
-            throw new BusOperationException("事件数据不是合法的json对象");
+            throw new BusinessException("事件数据不是合法的json对象");
         }
         if (dict == null || dict.Count == 0)
         {
-            throw new BusOperationException("事件数据不是合法的json对象");
+            throw new BusinessException("事件数据不是合法的json对象");
         }
         return EncryptExtension.GetSignMd5(dict, application.ClientSecret);
     }
@@ -333,36 +333,36 @@ public class EventRegisterService : IEventRegisterService
     {
         if (string.IsNullOrEmpty(request.EventCode))
         {
-            throw new BusOperationException("事件编码不能为空");
+            throw new BusinessException("事件编码不能为空");
         }
         if (string.IsNullOrEmpty(request.EventName))
         {
-            throw new BusOperationException("事件名称不能为空");
+            throw new BusinessException("事件名称不能为空");
         }
         if (string.IsNullOrEmpty(request.GroupCode))
         {
-            throw new BusOperationException("请选择事件分组");
+            throw new BusinessException("请选择事件分组");
         }
         var group = await _db.Queryable<EventbusGroup>()
             .Where(x => x.GroupCode == request.GroupCode)
             .FirstAsync();
         if (group == null)
         {
-            throw new BusOperationException("事件分组不存在");
+            throw new BusinessException("事件分组不存在");
         }
         var isExists = await _db.Queryable<EventbusRegisterList>()
             .Where(x => x.EventName == request.EventName)
             .AnyAsync();
         if (isExists)
         {
-            throw new BusOperationException("请勿重复注册名称相同的事件");
+            throw new BusinessException("请勿重复注册名称相同的事件");
         }
         var isCodeExists = await _db.Queryable<EventbusRegisterList>()
             .Where(x => x.EventCode == request.EventCode)
             .AnyAsync();
         if (isCodeExists)
         {
-            throw new BusOperationException("请勿重复注册编码相同的事件");
+            throw new BusinessException("请勿重复注册编码相同的事件");
         }
         var model = new EventbusRegisterList
         {
@@ -377,7 +377,7 @@ public class EventRegisterService : IEventRegisterService
         var result = await _db.Insertable<EventbusRegisterList>(model).ExecuteCommandAsync(ct);
         if (result <= 0)
         {
-            throw new BusOperationException("注册事件失败");
+            throw new BusinessException("注册事件失败");
         }
         _logger.LogInformation("{ServiceDesc}，注册事件成功，Id：{Id}，EventCode：{EventCode}", ServiceDesc, model.Id, model.EventCode);
     }
@@ -389,36 +389,36 @@ public class EventRegisterService : IEventRegisterService
     {
         if (string.IsNullOrEmpty(request.EventCode))
         {
-            throw new BusOperationException("事件编码不能为空");
+            throw new BusinessException("事件编码不能为空");
         }
         if (string.IsNullOrEmpty(request.EventName))
         {
-            throw new BusOperationException("事件名称不能为空");
+            throw new BusinessException("事件名称不能为空");
         }
         if (string.IsNullOrEmpty(request.GroupCode))
         {
-            throw new BusOperationException("请选择事件分组");
+            throw new BusinessException("请选择事件分组");
         }
         var group = await _db.Queryable<EventbusGroup>()
             .Where(x => x.GroupCode == request.GroupCode)
             .FirstAsync();
         if (group == null)
         {
-            throw new BusOperationException("事件分组不存在");
+            throw new BusinessException("事件分组不存在");
         }
         var isExists = await _db.Queryable<EventbusRegisterList>()
             .Where(x => x.EventName == request.EventName && x.Id != request.Id)
             .AnyAsync();
         if (isExists)
         {
-            throw new BusOperationException("请勿重复注册名称相同的事件");
+            throw new BusinessException("请勿重复注册名称相同的事件");
         }
         var isCodeExists = await _db.Queryable<EventbusRegisterList>()
             .Where(x => x.EventCode == request.EventCode && x.Id != request.Id)
             .AnyAsync();
         if (isCodeExists)
         {
-            throw new BusOperationException("请勿重复注册编码相同的事件");
+            throw new BusinessException("请勿重复注册编码相同的事件");
         }
         model.EventCode = request.EventCode;
         model.EventName = request.EventName;
@@ -428,7 +428,7 @@ public class EventRegisterService : IEventRegisterService
         var result = await _db.Updateable(model).ExecuteCommandAsync(ct);
         if (result <= 0)
         {
-            throw new BusOperationException("保存失败");
+            throw new BusinessException("保存失败");
         }
         _logger.LogInformation("{ServiceDesc}，编辑注册事件成功，Id：{Id}，EventCode：{EventCode}", ServiceDesc, model.Id, model.EventCode);
     }
@@ -443,7 +443,7 @@ public class EventRegisterService : IEventRegisterService
             .ExecuteCommandAsync(ct);
         if (result <= 0)
         {
-            throw new BusOperationException("删除失败");
+            throw new BusinessException("删除失败");
         }
         _logger.LogInformation("{ServiceDesc}，删除注册事件成功，Id：{Id}", ServiceDesc, id);
     }

@@ -1,9 +1,9 @@
 using DotNetCore.EventBus.IServices;
 using DotNetCore.EventBus.Dto;
-using DotNetCore.EventBus.Infrastructure.Filter;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Results;
 using Microsoft.AspNetCore.Mvc;
+using DotNetCore.EventBus.Infrastructure.Exceptions;
 
 namespace Samples.DotNetCore.EventBus.Controllers
 {
@@ -75,7 +75,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 await _eventRegisterService.PublishAsync(register, request, HttpContext.RequestAborted);
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 return await PublishErrorAsync(ex.Message, register, request);
             }
@@ -128,7 +128,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     sign = sign.Sign,
                 });
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 return Json(new { success = false, message = ex.Message });
             }
@@ -145,7 +145,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 var sign = await _eventRegisterService.GetPublishSignAsync(clientId, eventData);
                 return Json(new { success = true, sign });
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 return Json(new { success = false, message = ex.Message });
             }
@@ -174,7 +174,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 await _eventRegisterService.CreateAsync(request, HttpContext.RequestAborted);
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 ViewData["Error"] = ex.Message;
                 return await Create();
@@ -225,7 +225,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 await _eventRegisterService.UpdateAsync(model, request, HttpContext.RequestAborted);
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 ViewData["Error"] = ex.Message;
                 return View(model);
@@ -266,7 +266,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 await _eventRegisterService.DeleteAsync(id, HttpContext.RequestAborted);
                 return Redirect("Index");
             }
-            catch (BusOperationException ex) when (ex.Message == "删除失败")
+            catch (BusinessException ex) when (ex.Message == "删除失败")
             {
                 ViewData["Error"] = ex.Message;
                 return View();

@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using DotNetCore.EventBus.IServices;
 using DotNetCore.EventBus.Dto;
-using DotNetCore.EventBus.Infrastructure.Filter;
 using DotNetCore.EventBus.Infrastructure.Models;
 using Microsoft.Extensions.Logging;
 using SqlSugar;
+using DotNetCore.EventBus.Infrastructure.Exceptions;
 
 namespace DotNetCore.EventBus.Services;
 
@@ -60,15 +60,15 @@ public class ApplicationService : IApplicationService
         var clientId = request.ClientId?.Trim();
         if (string.IsNullOrEmpty(clientId))
         {
-            throw new BusOperationException("应用ID不能为空");
+            throw new BusinessException("应用ID不能为空");
         }
         if (clientId.Any(char.IsWhiteSpace))
         {
-            throw new BusOperationException("应用ID不能包含空格");
+            throw new BusinessException("应用ID不能包含空格");
         }
         if (await IsClientIdExistsAsync(clientId))
         {
-            throw new BusOperationException("应用ID已存在");
+            throw new BusinessException("应用ID已存在");
         }
 
         var model = new Applications()
@@ -85,7 +85,7 @@ public class ApplicationService : IApplicationService
         var result = await _db.Insertable(model).ExecuteCommandAsync(ct);
         if (result <= 0)
         {
-            throw new BusOperationException("创建失败");
+            throw new BusinessException("创建失败");
         }
         _logger.LogInformation("{ServiceDesc}，创建应用成功，ClientId：{ClientId}", ServiceDesc, model.ClientId);
     }
@@ -128,15 +128,15 @@ public class ApplicationService : IApplicationService
         var clientId = request.ClientId?.Trim();
         if (string.IsNullOrEmpty(clientId))
         {
-            throw new BusOperationException("应用ID不能为空");
+            throw new BusinessException("应用ID不能为空");
         }
         if (clientId.Any(char.IsWhiteSpace))
         {
-            throw new BusOperationException("应用ID不能包含空格");
+            throw new BusinessException("应用ID不能包含空格");
         }
         if (await IsClientIdExistsAsync(clientId, request.Id))
         {
-            throw new BusOperationException("应用ID已存在");
+            throw new BusinessException("应用ID已存在");
         }
 
         model.AppDescription = request.AppDescription;
@@ -153,7 +153,7 @@ public class ApplicationService : IApplicationService
         var result = await _db.Updateable(model).ExecuteCommandAsync(ct);
         if (result <= 0)
         {
-            throw new BusOperationException("保存失败");
+            throw new BusinessException("保存失败");
         }
         _logger.LogInformation("{ServiceDesc}，编辑应用成功，Id：{Id}，ClientId：{ClientId}", ServiceDesc, model.Id, model.ClientId);
         return true;
@@ -186,14 +186,14 @@ public class ApplicationService : IApplicationService
             .AnyAsync();
         if (isUsed)
         {
-            throw new BusOperationException("该应用已被订阅事件使用，不能删除");
+            throw new BusinessException("该应用已被订阅事件使用，不能删除");
         }
         var result = await _db.Deleteable<Applications>()
             .Where(x => x.Id == id)
             .ExecuteCommandAsync(ct);
         if (result <= 0)
         {
-            throw new BusOperationException("删除失败");
+            throw new BusinessException("删除失败");
         }
         _logger.LogInformation("{ServiceDesc}，删除应用成功，Id：{Id}，ClientId：{ClientId}", ServiceDesc, id, model.ClientId);
         return true;

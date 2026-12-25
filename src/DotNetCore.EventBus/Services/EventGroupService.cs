@@ -1,11 +1,11 @@
 using DotNetCore.EventBus.IServices;
 using DotNetCore.EventBus.Dto;
-using DotNetCore.EventBus.Infrastructure.Filter;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Models;
 using GroupOrder.EventBus.Worker.Host;
 using Microsoft.Extensions.Logging;
 using SqlSugar;
+using DotNetCore.EventBus.Infrastructure.Exceptions;
 
 namespace DotNetCore.EventBus.Services;
 
@@ -68,7 +68,7 @@ public class EventGroupService : IEventGroupService
             .FirstAsync();
         if (group == null)
         {
-            throw new BusOperationException("分组不存在");
+            throw new BusinessException("分组不存在");
         }
         var topics = await _db.Queryable<EventbusRegisterList>()
             .Where(x => x.GroupCode == group.GroupCode)
@@ -77,7 +77,7 @@ public class EventGroupService : IEventGroupService
         var (ok, message) = await _groupConsumerManager.StartAsync(group.GroupCode, topics);
         if (!ok)
         {
-            throw new BusOperationException(message);
+            throw new BusinessException(message);
         }
         group.IsRunning = true;
         await _db.Updateable(group)
@@ -97,7 +97,7 @@ public class EventGroupService : IEventGroupService
             .FirstAsync();
         if (group == null)
         {
-            throw new BusOperationException("分组不存在");
+            throw new BusinessException("分组不存在");
         }
         var (ok, message) = await _groupConsumerManager.StopAsync(group.GroupCode);
         group.IsRunning = false;
@@ -151,18 +151,18 @@ public class EventGroupService : IEventGroupService
     {
         if (string.IsNullOrWhiteSpace(request.GroupCode))
         {
-            throw new BusOperationException("分组编码不能为空");
+            throw new BusinessException("分组编码不能为空");
         }
         if (string.IsNullOrWhiteSpace(request.GroupName))
         {
-            throw new BusOperationException("分组名称不能为空");
+            throw new BusinessException("分组名称不能为空");
         }
         var isExists = await _db.Queryable<EventbusGroup>()
             .Where(x => x.GroupCode == request.GroupCode)
             .AnyAsync();
         if (isExists)
         {
-            throw new BusOperationException("分组编码已存在");
+            throw new BusinessException("分组编码已存在");
         }
         var model = new EventbusGroup
         {
@@ -178,7 +178,7 @@ public class EventGroupService : IEventGroupService
         var result = await _db.Insertable<EventbusGroup>(model).ExecuteCommandAsync(ct);
         if (result <= 0)
         {
-            throw new BusOperationException("创建失败");
+            throw new BusinessException("创建失败");
         }
         _logger.LogInformation("{ServiceDesc}，新增事件分组成功，GroupCode：{GroupCode}", ServiceDesc, model.GroupCode);
     }
@@ -197,7 +197,7 @@ public class EventGroupService : IEventGroupService
         }
         if (model.IsBuiltIn == true)
         {
-            throw new BusOperationException("默认事件分组不允许编辑");
+            throw new BusinessException("默认事件分组不允许编辑");
         }
         return model;
     }
@@ -209,22 +209,22 @@ public class EventGroupService : IEventGroupService
     {
         if (model.IsBuiltIn == true)
         {
-            throw new BusOperationException("默认事件分组不允许编辑");
+            throw new BusinessException("默认事件分组不允许编辑");
         }
         if (string.IsNullOrEmpty(request.GroupCode))
         {
-            throw new BusOperationException("分组编码不能为空");
+            throw new BusinessException("分组编码不能为空");
         }
         if (string.IsNullOrEmpty(request.GroupName))
         {
-            throw new BusOperationException("分组名称不能为空");
+            throw new BusinessException("分组名称不能为空");
         }
         var isExists = await _db.Queryable<EventbusGroup>()
             .Where(x => x.GroupCode == request.GroupCode && x.Id != request.Id)
             .AnyAsync();
         if (isExists)
         {
-            throw new BusOperationException("分组编码已存在");
+            throw new BusinessException("分组编码已存在");
         }
         model.GroupCode = request.GroupCode;
         model.GroupName = request.GroupName;
@@ -233,7 +233,7 @@ public class EventGroupService : IEventGroupService
         var result = await _db.Updateable(model).ExecuteCommandAsync(ct);
         if (result <= 0)
         {
-            throw new BusOperationException("保存失败");
+            throw new BusinessException("保存失败");
         }
         _logger.LogInformation("{ServiceDesc}，编辑事件分组成功，Id：{Id}，GroupCode：{GroupCode}", ServiceDesc, model.Id, model.GroupCode);
     }
@@ -258,16 +258,16 @@ public class EventGroupService : IEventGroupService
             .FirstAsync();
         if (group == null)
         {
-            throw new BusOperationException("分组不存在");
+            throw new BusinessException("分组不存在");
         }
         if (group.IsBuiltIn == true)
         {
-            throw new BusOperationException("内置事件分组不允许删除");
+            throw new BusinessException("内置事件分组不允许删除");
         }
         var result = await _db.Deleteable<EventbusGroup>(id).ExecuteCommandAsync(ct);
         if (result <= 0)
         {
-            throw new BusOperationException("删除失败");
+            throw new BusinessException("删除失败");
         }
         _logger.LogInformation("{ServiceDesc}，删除事件分组成功，Id：{Id}，GroupCode：{GroupCode}", ServiceDesc, id, group.GroupCode);
     }

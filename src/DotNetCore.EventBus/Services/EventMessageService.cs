@@ -1,11 +1,11 @@
 using DotNetCore.EventBus.Infrastructure.Abstractions;
 using DotNetCore.EventBus.IServices;
 using DotNetCore.EventBus.Dto;
-using DotNetCore.EventBus.Infrastructure.Filter;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Models.Enums;
 using Microsoft.Extensions.Logging;
 using SqlSugar;
+using DotNetCore.EventBus.Infrastructure.Exceptions;
 
 namespace DotNetCore.EventBus.Services;
 
@@ -219,7 +219,7 @@ public class EventMessageService : IEventMessageService
             .ToList();
         if (selected.Count == 0)
         {
-            throw new BusOperationException("请先勾选要重试的消息");
+            throw new BusinessException("请先勾选要重试的消息");
         }
 
         var records = await _db.Queryable<EventbusPublishMessageRecord>()
@@ -227,7 +227,7 @@ public class EventMessageService : IEventMessageService
             .ToListAsync();
         if (records.Count == 0)
         {
-            throw new BusOperationException("未找到所选消息");
+            throw new BusinessException("未找到所选消息");
         }
 
         var groupMap = await LoadGroupMapAsync(records.Select(x => x.EventCode));

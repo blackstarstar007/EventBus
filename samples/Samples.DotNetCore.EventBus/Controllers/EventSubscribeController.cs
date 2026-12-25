@@ -1,8 +1,8 @@
 using DotNetCore.EventBus.IServices;
 using DotNetCore.EventBus.Dto;
-using DotNetCore.EventBus.Infrastructure.Filter;
 using DotNetCore.EventBus.Infrastructure.Models;
 using Microsoft.AspNetCore.Mvc;
+using DotNetCore.EventBus.Infrastructure.Exceptions;
 
 namespace Samples.DotNetCore.EventBus.Controllers
 {
@@ -65,7 +65,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 await _eventSubscribeService.CreateAsync(request, HttpContext.RequestAborted);
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 ViewData["Error"] = ex.Message;
                 return View();
@@ -115,7 +115,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 await _eventSubscribeService.UpdateAsync(model, request, HttpContext.RequestAborted);
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 return await EditErrorAsync(ex.Message, model, request);
             }
@@ -154,7 +154,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     return Redirect("Index");
                 }
             }
-            catch (BusOperationException ex) when (ex.Message == "删除失败")
+            catch (BusinessException ex) when (ex.Message == "删除失败")
             {
                 ViewData["Error"] = ex.Message;
                 return View();

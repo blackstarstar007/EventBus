@@ -201,7 +201,7 @@ public class DefaultProcessor : IProcessor
     /// <summary>
     /// 写入分组消费日志（记录具体订阅应用的消费情况）
     /// </summary>
-    private async Task WriteGroupLogAsync(string groupCode, string level, string message, string eventId = null)
+    private async Task WriteGroupLogAsync(string groupCode, string level, string message, string eventId)
     {
         try
         {

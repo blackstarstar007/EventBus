@@ -1,7 +1,7 @@
 using DotNetCore.EventBus.IServices;
 using DotNetCore.EventBus.Dto;
-using DotNetCore.EventBus.Infrastructure.Filter;
 using Microsoft.AspNetCore.Mvc;
+using DotNetCore.EventBus.Infrastructure.Exceptions;
 
 namespace Samples.DotNetCore.EventBus.Controllers
 {
@@ -50,7 +50,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 await _applicationService.CreateAsync(request, HttpContext.RequestAborted);
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 ViewData["Error"] = ex.Message;
                 return View(request);
@@ -86,7 +86,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     return Redirect("Index");
                 }
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 ViewData["Error"] = ex.Message;
                 return View(request);
@@ -122,7 +122,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                     return Redirect("Index");
                 }
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 TempData["Error"] = ex.Message;
             }

@@ -1,4 +1,5 @@
 using DotNetCore.EventBus;
+using DotNetCore.EventBus.Infrastructure.Handler;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Samples.DotNetCore.EventBus.Authentication;
@@ -8,11 +9,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
-
-builder.Services.AddEventBus(builder.Configuration);
-
-// 登录认证配置
+// Add Exception Handler
+builder.Services.AddExceptionHandler<BusinessExceptionHandler>();
+// Add BaseAuth
 builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection(AuthOptions.SectionName));
+// Add EventBus
+builder.Services.AddEventBus(builder.Configuration);
 
 // 启用标准 HTTP Basic 认证（Authorization: Basic base64(username:password)）
 builder.Services.AddAuthentication(BasicAuthenticationHandler.SchemeName)

@@ -1,8 +1,8 @@
 using DotNetCore.EventBus.IServices;
 using DotNetCore.EventBus.Dto;
-using DotNetCore.EventBus.Infrastructure.Filter;
 using DotNetCore.EventBus.Infrastructure.Models;
 using Microsoft.AspNetCore.Mvc;
+using DotNetCore.EventBus.Infrastructure.Exceptions;
 
 namespace Samples.DotNetCore.EventBus.Controllers
 {
@@ -45,7 +45,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 var message = await _eventGroupService.StartAsync(id, HttpContext.RequestAborted);
                 TempData["Success"] = message;
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 TempData["Error"] = ex.Message;
             }
@@ -63,7 +63,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 var message = await _eventGroupService.StopAsync(id, HttpContext.RequestAborted);
                 TempData["Success"] = message;
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 TempData["Error"] = ex.Message;
             }
@@ -125,7 +125,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 await _eventGroupService.CreateAsync(request, HttpContext.RequestAborted);
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 ViewData["Error"] = ex.Message;
                 return View();
@@ -154,7 +154,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 }
                 return View(model);
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 TempData["Error"] = ex.Message;
                 return Redirect("Index");
@@ -178,7 +178,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 model = await _eventGroupService.GetEditableAsync(request.Id);
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 TempData["Error"] = ex.Message;
                 return Redirect("Index");
@@ -191,7 +191,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
             {
                 await _eventGroupService.UpdateAsync(model, request, HttpContext.RequestAborted);
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 ViewData["Error"] = ex.Message;
                 return View(model);
@@ -232,12 +232,12 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 await _eventGroupService.DeleteAsync(id, HttpContext.RequestAborted);
                 return Redirect("Index");
             }
-            catch (BusOperationException ex) when (ex.Message == "删除失败")
+            catch (BusinessException ex) when (ex.Message == "删除失败")
             {
                 ViewData["Error"] = ex.Message;
                 return View();
             }
-            catch (BusOperationException ex)
+            catch (BusinessException ex)
             {
                 TempData["Error"] = ex.Message;
                 return Redirect("Index");

@@ -1,16 +1,8 @@
-using DotNetCore.EventBus.Infrastructure.Filter;
-using DotNetCore.EventBus.Infrastructure.IdGenerate;
-using DotNetCore.EventBus.Infrastructure.Models.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
-using DotNetCore.EventBus.Infrastructure.Results;
-using DotNetCore.EventBus.Infrastructure.Paged;
 using ICacheService = DotNetCore.EventBus.Infrastructure.Cache.ICacheService;
-using DotNetCore.EventBus.Dto;
-using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Options;
-using DotNetCore.EventBus.Infrastructure.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace Samples.DotNetCore.EventBus.Controllers
@@ -61,14 +53,14 @@ namespace Samples.DotNetCore.EventBus.Controllers
             _logger.LogInformation("【事件总线】，注册事件，{@request}", request);
             if (string.IsNullOrEmpty(request.EventName))
             {
-                throw new BusOperationException("事件名称不能为空");
+                throw new BusinessException("事件名称不能为空");
             }
             var isExists = await _db.Queryable<EventbusRegisterList>()
                 .Where(x => x.EventName == request.EventName)
                 .AnyAsync();
             if (isExists)
             {
-                throw new BusOperationException("请勿重复注册名称相同的事件");
+                throw new BusinessException("请勿重复注册名称相同的事件");
             }
             // 订阅事件
             var model = new EventbusRegisterList()
@@ -81,13 +73,13 @@ namespace Samples.DotNetCore.EventBus.Controllers
             var res = await _db.Insertable<EventbusRegisterList>(model).ExecuteCommandAsync();
             if (res <= 0)
             {
-                throw new BusOperationException("注册事件失败");
+                throw new BusinessException("注册事件失败");
             }
             // var topicName = $"{_kafkaOptions.Value.TopicPrefix}_{request.EventName}";
             // var kafkaRes = await _kafkaConsumerClient.CreateTopics(new List<string>() { topicName });
             // if (!kafkaRes)
             // {
-            //     throw new BusOperationException("注册事件topic失败");
+            //     throw new BusinessException("注册事件topic失败");
             // }
             return result.SetSuccess(true);
         }
@@ -106,19 +98,19 @@ namespace Samples.DotNetCore.EventBus.Controllers
             _logger.LogInformation("【事件总线】，删除注册事件，{@request}", request);
             if (string.IsNullOrWhiteSpace(request.Id))
             {
-                throw new BusOperationException("事件Id不能为空");
+                throw new BusinessException("事件Id不能为空");
             }
             var isExists = await _db.Queryable<EventbusRegisterList>()
                 .Where(x => x.Id == request.Id)
                 .AnyAsync();
             if (!isExists)
             {
-                throw new BusOperationException("注册事件不存在");
+                throw new BusinessException("注册事件不存在");
             }
             var res = await _db.Deleteable<EventbusRegisterList>().Where(x => x.Id == request.Id).ExecuteCommandAsync();
             if (res <= 0)
             {
-                throw new BusOperationException("删除注册事件失败");
+                throw new BusinessException("删除注册事件失败");
             }
             // var topicName = $"{_kafkaOptions.Value.TopicPrefix}_{request.EventName}";
             // await _kafkaConsumerClient.DeleteTopics(new List<string>() { topicName });
@@ -169,18 +161,18 @@ namespace Samples.DotNetCore.EventBus.Controllers
             _logger.LogInformation("【事件总线】，订阅事件，{@request}", request);
             if (string.IsNullOrEmpty(request.EventName))
             {
-                throw new BusOperationException("事件名称不能为空");
+                throw new BusinessException("事件名称不能为空");
             }
             if (string.IsNullOrEmpty(request.ClientId))
             {
-                throw new BusOperationException("订阅者clienetId不能为空");
+                throw new BusinessException("订阅者clienetId不能为空");
             }
             var application = await _db.Queryable<Applications>()
                 .Where(x => x.ClientId == request.ClientId)
                 .FirstAsync();
             if (application == null)
             {
-                throw new BusOperationException("订阅应用不存在");
+                throw new BusinessException("订阅应用不存在");
             }
             var isExists = await _db.Queryable<EventbusSubscribeList>()
                 .Where(x => x.ClientId == request.ClientId && x.EventName == request.EventName)
@@ -188,7 +180,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .AnyAsync();
             if (isExists)
             {
-                throw new BusOperationException("请勿重复订阅");
+                throw new BusinessException("请勿重复订阅");
             }
             if (string.IsNullOrEmpty(request.Id))
             {
@@ -211,7 +203,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 var res = await _db.Insertable<EventbusSubscribeList>(model).ExecuteCommandAsync();
                 if (res <= 0)
                 {
-                    throw new BusOperationException("新增订阅失败");
+                    throw new BusinessException("新增订阅失败");
                 }
             }
             else
@@ -232,7 +224,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                      .ExecuteCommandAsync();
                 if (res <= 0)
                 {
-                    throw new BusOperationException("修改订阅失败");
+                    throw new BusinessException("修改订阅失败");
                 }
             }
             var cacheKey = $"{_eventbusOptions.Prefix}:EventBus:SubscribeEventList_{request.EventName}";
@@ -255,7 +247,7 @@ namespace Samples.DotNetCore.EventBus.Controllers
                 .ExecuteCommandAsync();
             if (res <= 0)
             {
-                throw new BusOperationException("取消订阅失败");
+                throw new BusinessException("取消订阅失败");
             }
             return result.SetSuccess(true);
         }

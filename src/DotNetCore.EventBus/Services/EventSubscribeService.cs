@@ -1,7 +1,6 @@
 using DotNetCore.EventBus.IServices;
 using DotNetCore.EventBus.Dto;
 using DotNetCore.EventBus.Infrastructure.Enums;
-using DotNetCore.EventBus.Infrastructure.Filter;
 using DotNetCore.EventBus.Infrastructure.IdGenerate;
 using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Models.Enums;
@@ -10,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SqlSugar;
 using ICacheService = DotNetCore.EventBus.Infrastructure.Cache.ICacheService;
+using DotNetCore.EventBus.Infrastructure.Exceptions;
 
 namespace DotNetCore.EventBus.Services;
 
@@ -126,44 +126,44 @@ public class EventSubscribeService : IEventSubscribeService
         var isValidToken = request.IsValidToken ?? false;
         if (string.IsNullOrEmpty(request.GroupCode))
         {
-            throw new BusOperationException("请选择事件分组");
+            throw new BusinessException("请选择事件分组");
         }
         if (string.IsNullOrEmpty(request.EventCode) || string.IsNullOrEmpty(request.EventName))
         {
-            throw new BusOperationException("请选择要订阅的事件");
+            throw new BusinessException("请选择要订阅的事件");
         }
         var register = await _db.Queryable<EventbusRegisterList>()
             .Where(x => x.GroupCode == request.GroupCode && x.EventCode == request.EventCode && x.EventName == request.EventName)
             .FirstAsync();
         if (register == null)
         {
-            throw new BusOperationException("所选事件不存在，请重新选择");
+            throw new BusinessException("所选事件不存在，请重新选择");
         }
         if (string.IsNullOrEmpty(request.ClientId))
         {
-            throw new BusOperationException("请选择订阅应用");
+            throw new BusinessException("请选择订阅应用");
         }
         var application = await _db.Queryable<Applications>()
             .Where(x => x.ClientId == request.ClientId)
             .FirstAsync();
         if (application == null)
         {
-            throw new BusOperationException("所选订阅应用不存在");
+            throw new BusinessException("所选订阅应用不存在");
         }
         if (string.IsNullOrEmpty(request.ApiUrl))
         {
-            throw new BusOperationException("订阅api地址不能为空");
+            throw new BusinessException("订阅api地址不能为空");
         }
         if (isValidToken && string.IsNullOrEmpty(request.TokenUrl))
         {
-            throw new BusOperationException("订阅token地址不能为空");
+            throw new BusinessException("订阅token地址不能为空");
         }
         var isExists = await _db.Queryable<EventbusSubscribeList>()
             .Where(x => x.ClientId == request.ClientId && x.EventName == request.EventName)
             .AnyAsync();
         if (isExists)
         {
-            throw new BusOperationException("请勿重复订阅");
+            throw new BusinessException("请勿重复订阅");
         }
 
         var model = new EventbusSubscribeList
@@ -189,7 +189,7 @@ public class EventSubscribeService : IEventSubscribeService
         var result = await _db.Insertable<EventbusSubscribeList>(model).ExecuteCommandAsync(ct);
         if (result <= 0)
         {
-            throw new BusOperationException("订阅失败");
+            throw new BusinessException("订阅失败");
         }
         await RemoveCacheAsync(request.EventName);
         _logger.LogInformation("{ServiceDesc}，新增订阅成功，Id：{Id}，EventName：{EventName}，ClientId：{ClientId}",
@@ -228,44 +228,44 @@ public class EventSubscribeService : IEventSubscribeService
         var isValidToken = request.IsValidToken ?? true;
         if (string.IsNullOrEmpty(request.GroupCode))
         {
-            throw new BusOperationException("请选择事件分组");
+            throw new BusinessException("请选择事件分组");
         }
         if (string.IsNullOrEmpty(request.EventCode) || string.IsNullOrEmpty(request.EventName))
         {
-            throw new BusOperationException("请选择要订阅的事件");
+            throw new BusinessException("请选择要订阅的事件");
         }
         var register = await _db.Queryable<EventbusRegisterList>()
             .Where(x => x.GroupCode == request.GroupCode && x.EventCode == request.EventCode && x.EventName == request.EventName)
             .FirstAsync();
         if (register == null)
         {
-            throw new BusOperationException("所选事件不存在，请重新选择");
+            throw new BusinessException("所选事件不存在，请重新选择");
         }
         if (string.IsNullOrEmpty(request.ClientId))
         {
-            throw new BusOperationException("请选择订阅应用");
+            throw new BusinessException("请选择订阅应用");
         }
         var application = await _db.Queryable<Applications>()
             .Where(x => x.ClientId == request.ClientId)
             .FirstAsync();
         if (application == null)
         {
-            throw new BusOperationException("所选订阅应用不存在");
+            throw new BusinessException("所选订阅应用不存在");
         }
         if (string.IsNullOrEmpty(request.ApiUrl))
         {
-            throw new BusOperationException("回调api地址不能为空");
+            throw new BusinessException("回调api地址不能为空");
         }
         if (isValidToken && string.IsNullOrEmpty(request.TokenUrl))
         {
-            throw new BusOperationException("获取token地址不能为空");
+            throw new BusinessException("获取token地址不能为空");
         }
         var isExists = await _db.Queryable<EventbusSubscribeList>()
             .Where(x => x.ClientId == request.ClientId && x.EventName == request.EventName && x.Id != request.Id)
             .AnyAsync();
         if (isExists)
         {
-            throw new BusOperationException("请勿重复订阅");
+            throw new BusinessException("请勿重复订阅");
         }
 
         var oldEventName = model.EventName;
@@ -287,7 +287,7 @@ public class EventSubscribeService : IEventSubscribeService
         var result = await _db.Updateable(model).ExecuteCommandAsync(ct);
         if (result <= 0)
         {
-            throw new BusOperationException("保存失败");
+            throw new BusinessException("保存失败");
         }
         await RemoveCacheAsync(oldEventName, request.EventName);
         _logger.LogInformation("{ServiceDesc}，编辑订阅成功，Id：{Id}，EventName：{EventName}，ClientId：{ClientId}",
@@ -313,7 +313,7 @@ public class EventSubscribeService : IEventSubscribeService
             .ExecuteCommandAsync(ct);
         if (result <= 0)
         {
-            throw new BusOperationException("删除失败");
+            throw new BusinessException("删除失败");
         }
         await RemoveCacheAsync(model.EventName);
         _logger.LogInformation("{ServiceDesc}，删除订阅成功，Id：{Id}，EventName：{EventName}", ServiceDesc, model.Id, model.EventName);
