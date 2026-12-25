@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using DotNetCore.EventBus.Infrastructure.Abstractions;
 using DotNetCore.EventBus.Infrastructure.Options;
@@ -13,6 +14,12 @@ public class RedisQueueProducer : IQueueProducer
 {
     private readonly IRedisService _redisService;
     private readonly EventbusOptions _options;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        // 允许中文、特殊符号等不被转义
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
 
     public RedisQueueProducer(IRedisService redisService, IOptions<EventbusOptions> options)
     {
@@ -34,7 +41,7 @@ public class RedisQueueProducer : IQueueProducer
             EventCode = eventCode,
             EventData = eventData,
         };
-        var payload = JsonSerializer.Serialize(message);
+        var payload = JsonSerializer.Serialize(message, JsonOptions);
         var db = _redisService.GetDatabase();
         var key = this.GetQueueKey(groupCode);
         await db.ListLeftPushAsync(key, payload);
