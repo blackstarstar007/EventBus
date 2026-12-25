@@ -1,0 +1,330 @@
+@model DotNetCore.EventBus.Dto.EventMessageListPageResponse
+@{
+    Layout = "_EventBusLayout";
+}
+@{
+    ViewData["Title"] = "消息列表";
+}
+<div class="container mt-4">
+    <div class="d-flex justify-content-end align-items-center mb-4">
+        <div>
+            <button type="button" class="btn btn-save" id="batchRetryBtn">
+                <i class="bi bi-arrow-repeat"></i> 批量重试
+            </button>
+            <a class="btn btn-view" href="SubscribeRecords">
+                <i class="bi bi-list-check"></i> 订阅执行记录
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    <!-- 搜索框 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-2">
+                    <input type="text" class="form-control"
+                           name="ClientId"
+                           value="@Context.Request.Query["ClientId"]"
+                           placeholder="搜索发布应用id..." />
+                </div>
+                <div class="col-md-2">
+                    <input type="text" class="form-control"
+                           name="BizNo"
+                           value="@Context.Request.Query["BizNo"]"
+                           placeholder="搜索业务编号..." />
+                </div>
+                <div class="col-md-2">
+                    <input type="text" class="form-control"
+                           name="EventId"
+                           value="@Context.Request.Query["EventId"]"
+                           placeholder="搜索事件id..." />
+                </div>
+                <div class="col-md-2">
+                    <input type="text" class="form-control"
+                           name="EventName"
+                           value="@Context.Request.Query["EventName"]"
+                           placeholder="搜索事件名称..." />
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select" name="Status">
+                        <option value="">全部状态</option>
+                        <option value="0" selected="@(Context.Request.Query["Status"] == "0")">未处理</option>
+                        <option value="1" selected="@(Context.Request.Query["Status"] == "1")">处理成功</option>
+                        <option value="2" selected="@(Context.Request.Query["Status"] == "2")">处理失败</option>
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-search">
+                        <i class="bi bi-search"></i> 搜索
+                    </button>
+                    <a class="btn btn-reset" href="Index">重置</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 数据表格 -->
+    <div class="card">
+        <div class="card-body">
+            @if (Model.Page.Items.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th><input type="checkbox" id="selectAll" title="全选/全不选" /></th>
+                                <th>事件id</th>
+                                <th>事件分组</th>
+                                <th>事件名称</th>
+                                <th>发布应用</th>
+                                <th>业务编号</th>
+                                <th>状态</th>
+                                <th>重试次数</th>
+                                <th>执行记录</th>
+                                <th>创建时间</th>
+                                <th>执行完成时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Page.Items)
+                            {
+                                <tr>
+                                    <td><input type="checkbox" class="msg-checkbox" value="@item.Id" /></td>
+                                    <td><span class="text-muted small">@item.EventId</span></td>
+                                    <td>
+                                        <span class="badge bg-info">@item.GroupName</span>
+                                        @if (!string.IsNullOrEmpty(item.GroupCode))
+                                        {
+                                            <div class="text-muted small">@item.GroupCode</div>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">@item.EventName</span>
+                                        @if (!string.IsNullOrEmpty(item.EventCode))
+                                        {
+                                            <div class="text-muted small">@item.EventCode</div>
+                                        }
+                                    </td>
+                                    <td><span class="badge bg-secondary">@item.ClientId</span></td>
+                                    <td><span class="text-muted small">@item.BizNo</span></td>
+                                    <td>
+                                        @if (item.Status == (int)EventStatusEnums.Successed)
+                                        {
+                                            <span class="badge bg-success">成功</span>
+                                        }
+                                        else if (item.Status == (int)EventStatusEnums.Failed)
+                                        {
+                                            <span class="badge bg-danger">失败</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">未处理</span>
+                                        }
+                                    </td>
+                                    <td>@(item.TryCount ?? 0)</td>
+                                    <td>
+                                        <a href="Detail?id=@item.Id">
+                                            <span class="badge bg-light text-dark">@item.SubscribeRecordCount 条</span>
+                                        </a>
+                                    </td>
+                                    <td>@item.CreatedTime</td>
+                                    <td>@(item.ProcessedTime?.ToString() ?? "-")</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button"
+                                                    class="btn btn-table-action btn-view"
+                                                    title="查看事件数据"
+                                                    data-msg-id="@item.Id"
+                                                    data-msg-name="@item.EventName">
+                                                <i class="bi bi-braces"></i>
+                                            </button>
+                                            <a class="btn btn-table-action btn-view" title="查看执行记录" href="Detail?id=@item.Id">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <button type="button"
+                                                    class="btn btn-table-action btn-view"
+                                                    title="重试"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#retryModal-@item.Id">
+                                                <i class="bi bi-arrow-repeat"></i>
+                                            </button>
+                                        </div>
+
+                                        <!-- 重试确认模态框 -->
+                                        <div class="modal fade" id="retryModal-@item.Id" tabindex="-1">
+                                            <div class="modal-dialog">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">确认重试</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        确定要重新推送事件 <strong>@item.EventName</strong>（事件id：@item.EventId）吗？
+                                                        重新推送后订阅应用将再次执行回调。
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-reset" data-bs-dismiss="modal">取消</button>
+                                                        <form method="post" action="Retry">
+                                                            <input type="hidden" name="id" value="@item.Id" />
+                                                            <button type="submit" class="btn btn-save">确认重试</button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @await Html.PartialAsync("_EventBusPagination", Model.Page)
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox display-1 text-muted"></i>
+                    <h4 class="mt-3">暂无数据</h4>
+                    <p class="text-muted">没有找到匹配的消息记录</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- 事件数据模态框 -->
+<div class="modal fade" id="eventDataModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-braces"></i> 事件数据
+                    <span class="badge bg-info ms-2" id="eventDataName"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="eventDataError" class="alert alert-danger d-none"></div>
+                <pre class="mb-0"><code id="eventDataJson"></code></pre>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-search" id="eventDataCopyBtn">
+                    <i class="bi bi-clipboard"></i> 复制
+                </button>
+                <button type="button" class="btn btn-reset" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 批量重试表单（由脚本动态填充勾选的消息id） -->
+<form id="batchRetryForm" method="post" action="BatchRetry"></form>
+
+@section Scripts {
+    <script>
+        (function () {
+            var batchBtn = document.getElementById('batchRetryBtn');
+            var selectAll = document.getElementById('selectAll');
+            var checkboxes = Array.prototype.slice.call(document.querySelectorAll('.msg-checkbox'));
+
+            if (selectAll) {
+                selectAll.addEventListener('change', function () {
+                    checkboxes.forEach(function (box) { box.checked = selectAll.checked; });
+                });
+            }
+
+            if (batchBtn) {
+                batchBtn.addEventListener('click', function () {
+                    var selected = checkboxes.filter(function (box) { return box.checked; }).map(function (box) { return box.value; });
+                    if (!selected.length) {
+                        alert('请先勾选要重试的消息');
+                        return;
+                    }
+                    if (!confirm('确定要批量重试选中的 ' + selected.length + ' 条消息吗？')) {
+                        return;
+                    }
+                    var form = document.getElementById('batchRetryForm');
+                    form.innerHTML = '';
+                    selected.forEach(function (id) {
+                        var input = document.createElement('input');
+                        input.type = 'hidden';
+                        input.name = 'ids';
+                        input.value = id;
+                        form.appendChild(input);
+                    });
+                    form.submit();
+                });
+            }
+
+            var modalEl = document.getElementById('eventDataModal');
+            var modal = new bootstrap.Modal(modalEl);
+            var nameEl = document.getElementById('eventDataName');
+            var errBox = document.getElementById('eventDataError');
+            var jsonBox = document.getElementById('eventDataJson');
+            var copyBtn = document.getElementById('eventDataCopyBtn');
+            var currentId = '';
+
+            function formatJson(text) {
+                if (!text) return '';
+                try {
+                    return JSON.stringify(JSON.parse(text), null, 2);
+                } catch (e) {
+                    return text;
+                }
+            }
+
+            function load() {
+                if (!currentId) return;
+                fetch('GetEventData?id=' + encodeURIComponent(currentId))
+                    .then(function (resp) { return resp.json(); })
+                    .then(function (data) {
+                        if (!data.success) {
+                            errBox.textContent = data.message || '获取事件数据失败';
+                            errBox.classList.remove('d-none');
+                            jsonBox.textContent = '';
+                            return;
+                        }
+                        errBox.classList.add('d-none');
+                        jsonBox.textContent = formatJson(data.eventData) || '（无事件数据）';
+                    })
+                    .catch(function () {
+                        errBox.textContent = '获取事件数据失败，请稍后再试';
+                        errBox.classList.remove('d-none');
+                        jsonBox.textContent = '';
+                    });
+            }
+
+            document.querySelectorAll('[data-msg-id]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    currentId = btn.getAttribute('data-msg-id');
+                    nameEl.textContent = btn.getAttribute('data-msg-name') || '';
+                    errBox.classList.add('d-none');
+                    jsonBox.textContent = '';
+                    modal.show();
+                    load();
+                });
+            });
+
+            copyBtn.addEventListener('click', function () {
+                if (!jsonBox.textContent) return;
+                navigator.clipboard.writeText(jsonBox.textContent).then(function () {
+                    copyBtn.innerHTML = '<i class="bi bi-check2"></i> 已复制';
+                    setTimeout(function () {
+                        copyBtn.innerHTML = '<i class="bi bi-clipboard"></i> 复制';
+                    }, 1500);
+                });
+            });
+        })();
+    </script>
+}

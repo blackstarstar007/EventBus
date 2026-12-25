@@ -1,4 +1,4 @@
-namespace Samples.DotNetCore.EventBus.Options
+namespace DotNetCore.EventBus.Infrastructure.Options
 {
     /// <summary>
     /// 登录认证配置

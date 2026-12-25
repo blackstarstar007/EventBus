@@ -35,7 +35,7 @@
 | HTTP | Flurl.Http |
 | 序列化 | System.Text.Json |
 
-> 当前内置可用消费者：**Default（数据库队列，原子认领）**、**Redis（Redis 队列，数据库 + Redis 双写）** 与 **Kafka（Kafka 队列，数据库 + Kafka 双写）**。`DotNetCore.EventBus.Dashboard` 仍为占位工程。
+> 当前内置可用消费者：**Default（数据库队列，原子认领）**、**Redis（Redis 队列，数据库 + Redis 双写）** 与 **Kafka（Kafka 队列，数据库 + Kafka 双写）**。管理后台为可选的 `DotNetCore.EventBus.Dashboard` Razor 类库，按需通过 `AddEventBusDashboard` + `UseDashboard` 集成到任意 ASP.NET Core MVC 宿主。
 
 ---
 
@@ -54,11 +54,9 @@ EventBus
 │  ├─ DotNetCore.EventBus.Default          # 默认数据库消费者（原子认领未处理消息）
 │  ├─ DotNetCore.EventBus.Redis            # Redis 队列实现（生产者双写入队；消费者 RPOPLPUSH 领取 + LREM 确认）
 │  ├─ DotNetCore.EventBus.Kafka            # Kafka 队列实现（生产者写 Topic；消费者按分组独立消费组 + 手动提交 offset）
-│  └─ DotNetCore.EventBus.Dashboard        # 占位
+│  └─ DotNetCore.EventBus.Dashboard        # 管理后台 Razor 类库（控制器、视图、认证与异常处理）
 ├─ samples
-│  └─ Samples.DotNetCore.EventBus          # 管理后台 + HTTP API 示例（ASP.NET Core MVC）
-│     ├─ Controllers                       # Home / EventGroup / EventRegister / EventSubscribe / EventMessage / Application / EventbusConfig / EventBus
-│     └─ Views                             # 对应 Razor 页面
+│  └─ Samples.DotNetCore.EventBus          # 集成入口示例（宿主 Program / 配置 / 认证）
 ├─ DotNetCore.EventBus.sln
 └─ README.md
 ```
@@ -253,7 +251,32 @@ dotnet build DotNetCore.EventBus.sln
 dotnet run --project samples/Samples.DotNetCore.EventBus
 ```
 
-启动后访问控制台输出的地址，默认进入「总概览」页面。
+启动后访问 `http://localhost:5000/my-eventbus`（示例配置 `PathMatch="/my-eventbus"`），会自动跳转到「总概览」页面。
+
+### 4. 集成到现有 ASP.NET Core 项目
+
+引用 `DotNetCore.EventBus.Dashboard` 项目或包后，在宿主中按需注册后台并挂载：
+
+```csharp
+// 核心事件总线（不含管理后台）
+builder.Services.AddEventBus(builder.Configuration);
+
+// 管理后台（可选）
+builder.Services.AddEventBusDashboard(builder.Configuration);
+
+var app = builder.Build();
+
+// 管理后台（可选）
+app.UseDashboard(opt =>
+{
+    opt.PathMatch = "/my-eventbus";
+});
+```
+
+- `AddEventBus` 不依赖、不自动加载 `DotNetCore.EventBus.Dashboard`；不引用该项目的宿主可完全独立运行核心事件总线。
+- 管理后台控制器、Razor 视图及静态资源均来自 `DotNetCore.EventBus.Dashboard`，无需在宿主复制页面。
+- 数据库表初始化由 `AddEventBus` 注册的后台服务自动执行，无需手动调用初始化方法。
+- 宿主自身的控制器不会被挂载前缀接管，可继续使用原有的 `HomeController` 等路由。
 
 ### Docker 一键启动（EventBus + MySQL + Redis）
 
@@ -299,37 +322,39 @@ sudo docker compose logs -f --tail=100 eventbus-api
 
 ## 管理后台页面
 
+路由统一挂载在 `UseDashboard` 配置的 `PathMatch` 前缀下（示例为 `/my-eventbus`，默认值为 `/eventbus`）：
+
 | 菜单 | 路由 | 说明 |
 | --- | --- | --- |
-| 总概览 | `/Home/Index` | 统计卡片、生产/消费趋势图、失败 TOP20、耗时 TOP20、重试 TOP20、执行次数 TOP20（按事件编码分组） |
-| 事件分组 | `/EventGroup/Index` | 分组增删改查、启动/停止消费、运行状态、运行日志 |
-| 事件注册 | `/EventRegister/Index` | 注册事件、发布消息、参数签名可视化 |
-| 事件订阅 | `/EventSubscribe/Index` | 订阅应用的回调配置 |
-| 消息列表 | `/EventMessage/Index` | 发布消息记录（含执行队列编码/名称）、事件数据查看/复制、单条与批量重试、执行记录 |
-| 应用管理 | `/Application/Index` | 应用与密钥管理 |
-| 系统配置 | `/EventbusConfig/Index` | Provider 等配置维护 |
+| 总概览 | `/{PathMatch}/Home/Index` | 统计卡片、生产/消费趋势图、失败 TOP20、耗时 TOP20、重试 TOP20、执行次数 TOP20（按事件编码分组） |
+| 事件分组 | `/{PathMatch}/EventGroup/Index` | 分组增删改查、启动/停止消费、运行状态、运行日志 |
+| 事件注册 | `/{PathMatch}/EventRegister/Index` | 注册事件、发布消息、参数签名可视化 |
+| 事件订阅 | `/{PathMatch}/EventSubscribe/Index` | 订阅应用的回调配置 |
+| 消息列表 | `/{PathMatch}/EventMessage/Index` | 发布消息记录（含执行队列编码/名称）、事件数据查看/复制、单条与批量重试、执行记录 |
+| 应用管理 | `/{PathMatch}/Application/Index` | 应用与密钥管理 |
+| 系统配置 | `/{PathMatch}/EventbusConfig/Index` | Provider 等配置维护 |
 
 ---
 
 ## 主要 HTTP API
 
-基地址 `/{Controller}/{Action}`，例如 `EventBusController`：
+基地址 `/{PathMatch}/{Controller}/{Action}`（示例为 `/my-eventbus`），例如 `EventBusController`：
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| POST | `/EventBus/RegisterEventAsync` | 注册事件 |
-| POST | `/EventBus/SubscribeAsync` | 订阅事件 |
-| POST | `/EventBus/CancelSubscribeAsync` | 取消订阅 |
-| GET | `/EventBus/GetRegisterEventListAsync` | 查询注册事件 |
-| GET | `/EventBus/GetSubscribeListAsync` | 查询订阅 |
-| GET | `/EventBus/GetEventPublishMessageRecordAsync` | 查询发布消息 |
-| GET | `/EventBus/GetEventSubscribeMessageRecordAsync` | 查询消费执行记录 |
+| POST | `/{PathMatch}/EventBus/RegisterEventAsync` | 注册事件 |
+| POST | `/{PathMatch}/EventBus/SubscribeAsync` | 订阅事件 |
+| POST | `/{PathMatch}/EventBus/CancelSubscribeAsync` | 取消订阅 |
+| GET | `/{PathMatch}/EventBus/GetRegisterEventListAsync` | 查询注册事件 |
+| GET | `/{PathMatch}/EventBus/GetSubscribeListAsync` | 查询订阅 |
+| GET | `/{PathMatch}/EventBus/GetEventPublishMessageRecordAsync` | 查询发布消息 |
+| GET | `/{PathMatch}/EventBus/GetEventSubscribeMessageRecordAsync` | 查询消费执行记录 |
 
 专门面向外部调用方的接口（`EventBusOpenApiController`，匿名访问）：
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| POST | `/EventBusOpenApi/PublishAsync` | 发布消息 |
+| POST | `/{PathMatch}/EventBusOpenApi/PublishAsync` | 发布消息 |
 
 ---
 
@@ -349,7 +374,7 @@ sudo docker compose logs -f --tail=100 eventbus-api
 
 ## 备注
 
-- 表结构与新增字段由 `MysqlInitialization` 中的 `CodeFirst.InitTables` 在启动时自动同步。
+- 表结构与新增字段由 `AddEventBus` 注册的启动初始化服务调用 `MysqlInitialization` 中的 `CodeFirst.InitTables` 自动同步。
 - 消息幂等依赖事件ID（`event_id` 唯一索引）与订阅执行记录的去重判断。
 - Redis 队列消费使用「队列 + 处理中列表 + LREM 确认」；若实例在处理中途崩溃，消息会残留在处理中列表，需要人工/后续补偿机制处理。
 - Kafka 队列消费关闭自动提交，消息处理完成后手动提交 offset；实例异常退出时会从上次已提交 offset 继续消费，可能产生重复投递，需依赖事件ID幂等。

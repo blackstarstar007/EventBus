@@ -41,6 +41,7 @@ namespace DotNetCore.EventBus
             services.AddSingleton<ICacheService, MemoryCacheService>();
             // 初始化
             services.AddSingleton<MysqlInitialization>();
+            services.AddHostedService<EventBusInitializationService>();
             // 事件发布服务
             services.AddScoped<IEventPublishService, EventPublishService>();
             // 应用服务
