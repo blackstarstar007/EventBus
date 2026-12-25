@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace DotNetCore.EventBus
 {
@@ -19,7 +20,11 @@ namespace DotNetCore.EventBus
         /// <returns>应用管道</returns>
         public static IApplicationBuilder UseDashboard(this IApplicationBuilder app, Action<DashboardOptions>? configure = null)
         {
-            var options = new DashboardOptions();
+            var configuredOptions = app.ApplicationServices.GetService<IOptions<DashboardOptions>>()?.Value;
+            var options = new DashboardOptions
+            {
+                PathMatch = configuredOptions?.PathMatch ?? new DashboardOptions().PathMatch
+            };
             configure?.Invoke(options);
             var pathBase = NormalizePathBase(options.PathMatch);
 

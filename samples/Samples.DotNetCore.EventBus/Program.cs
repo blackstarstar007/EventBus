@@ -1,7 +1,5 @@
 using DotNetCore.EventBus;
-using DotNetCore.EventBus.Dashboard.Authentication;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authorization;
+using DotNetCore.EventBus.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,26 +9,13 @@ builder.Services.AddEventBus(builder.Configuration);
 // Add Dashboard
 builder.Services.AddEventBusDashboard(builder.Configuration);
 
-// 启用标准 HTTP Basic 认证（Authorization: Basic base64(username:password)）
-builder.Services.AddAuthentication(BasicAuthenticationHandler.SchemeName)
-    .AddScheme<AuthenticationSchemeOptions, BasicAuthenticationHandler>(
-        BasicAuthenticationHandler.SchemeName, _ => { });
-
-// 默认所有页面都需要登录后才能访问
-builder.Services.AddAuthorization(options =>
-{
-    options.FallbackPolicy = new AuthorizationPolicyBuilder()
-        .RequireAuthenticatedUser()
-        .Build();
-});
+// Add Auth
+builder.Services.AddEventBusBasicAuthentication();
 
 var app = builder.Build();
 
-// 挂载管理后台页面
-app.UseDashboard(opt =>
-{
-    opt.PathMatch = "/my-eventbus";
-});
+// Use Dashboard
+app.UseDashboard();
 
 if (!app.Environment.IsDevelopment())
 {

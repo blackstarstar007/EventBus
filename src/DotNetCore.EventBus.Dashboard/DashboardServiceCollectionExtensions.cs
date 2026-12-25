@@ -39,6 +39,7 @@ namespace DotNetCore.EventBus
 
             services.AddExceptionHandler<BusinessExceptionHandler>();
             services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.SectionName));
+            services.Configure<DashboardOptions>(configuration.GetSection(AuthOptions.SectionName));
             services.AddSingleton<DashboardPathState>();
             services.AddSingleton<MatcherPolicy, DashboardRoutePolicy>();
             return services;

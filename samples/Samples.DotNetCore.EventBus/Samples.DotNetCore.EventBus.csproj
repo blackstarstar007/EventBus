@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\DotNetCore.EventBus.Auth\DotNetCore.EventBus.Auth.csproj" />
     <ProjectReference Include="..\..\src\DotNetCore.EventBus.Dashboard\DotNetCore.EventBus.Dashboard.csproj" />
   </ItemGroup>
 </Project>

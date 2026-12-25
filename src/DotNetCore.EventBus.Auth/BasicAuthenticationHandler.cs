@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using DotNetCore.EventBus.Infrastructure.Options;
 using System.Net.Http.Headers;
@@ -7,17 +8,23 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 
-namespace DotNetCore.EventBus.Dashboard.Authentication
+namespace DotNetCore.EventBus.Auth
 {
     /// <summary>
     /// 标准 HTTP Basic 认证处理器
     /// </summary>
     public class BasicAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
     {
+        /// <summary>
+        /// 认证方案名称
+        /// </summary>
         public const string SchemeName = "Basic";
 
         private readonly AuthOptions _authOptions;
 
+        /// <summary>
+        /// 创建 Basic 认证处理器
+        /// </summary>
         public BasicAuthenticationHandler(
             IOptionsMonitor<AuthenticationSchemeOptions> options,
             ILoggerFactory logger,
