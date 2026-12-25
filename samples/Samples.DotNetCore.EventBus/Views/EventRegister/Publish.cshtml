@@ -96,6 +96,10 @@
                                     data-event-name="@Model.Register.EventName">
                                 <i class="bi bi-terminal"></i> 生成 cURL
                             </button>
+                            <button type="button" class="btn btn-outline-primary me-md-2" id="simulatePublishBtn"
+                                    data-url="@Url.Action("SimulatePublishAsync", "EventRegister")">
+                                <i class="bi bi-lightning-charge"></i> 模拟推送100条
+                            </button>
                             <a href="Index" class="btn btn-reset me-md-2">
                                 <i class="bi bi-x-circle"></i> 取消
                             </a>
@@ -103,6 +107,7 @@
                                 <i class="bi bi-send"></i> 发布消息
                             </button>
                         </div>
+                        <div id="simulateResult" class="alert d-none mt-3"></div>
                     </form>
                 </div>
             </div>
@@ -126,6 +131,67 @@
                     dataInput.value = example;
                 }
             });
+
+            var simulateBtn = document.getElementById('simulatePublishBtn');
+            var simulateResult = document.getElementById('simulateResult');
+
+            function showSimulateResult(message, isError, isLoading) {
+                if (!simulateResult) return;
+                simulateResult.classList.remove('d-none', 'alert-danger', 'alert-success', 'alert-info');
+                simulateResult.classList.add(isError ? 'alert-danger' : (isLoading ? 'alert-info' : 'alert-success'));
+                simulateResult.textContent = message;
+            }
+
+            if (simulateBtn) {
+                simulateBtn.addEventListener('click', function () {
+                    var registerIdInput = document.querySelector('input[name="RegisterId"]');
+                    var clientIdInput = document.querySelector('input[name="ClientId"]');
+                    var remarkInput = document.querySelector('[name="Remark"]');
+                    var clientId = clientIdInput ? clientIdInput.value.trim() : '';
+                    if (!clientId) {
+                        showSimulateResult('请填写发布应用Id后再模拟发布', true);
+                        return;
+                    }
+
+                    var originalHtml = simulateBtn.innerHTML;
+                    simulateBtn.disabled = true;
+                    simulateBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> 正在模拟推送 100 条...';
+                    showSimulateResult('正在模拟推送 100 条消息，请稍候...', false, true);
+
+                    fetch(simulateBtn.dataset.url, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            registerId: registerIdInput ? registerIdInput.value : '',
+                            clientId: clientId,
+                            count: 100,
+                            eventData: dataInput ? dataInput.value : '',
+                            remark: remarkInput ? remarkInput.value : ''
+                        })
+                    }).then(function (resp) {
+                        if (!resp.ok) {
+                            throw new Error('模拟发布请求失败（HTTP ' + resp.status + '）');
+                        }
+                        return resp.json();
+                    }).then(function (data) {
+                        if (data && data.code === 'success') {
+                            var message = data.msg || '模拟发布完成';
+                            showSimulateResult(message, false);
+                            if (confirm(message + '，是否前往消息列表查看？')) {
+                                window.location.href = '@Url.Action("Index", "EventMessage")';
+                            }
+                        } else {
+                            showSimulateResult((data && data.msg) || '模拟发布消息失败', true);
+                        }
+                    }).catch(function (err) {
+                        showSimulateResult(err && err.message ? err.message : '模拟发布消息失败，请稍后再试', true);
+                    }).finally(function () {
+                        simulateBtn.disabled = false;
+                        simulateBtn.innerHTML = originalHtml;
+                    });
+                });
+            }
         })();
     </script>
 }

@@ -9,6 +9,7 @@ using DotNetCore.EventBus.Infrastructure.Models;
 using DotNetCore.EventBus.Infrastructure.Models.Enums;
 using DotNetCore.EventBus.Infrastructure.Options;
 using DotNetCore.EventBus.Infrastructure.Paged;
+using DotNetCore.EventBus.Infrastructure.Results;
 using DotNetCore.EventBus.Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -153,6 +154,82 @@ namespace Samples.DotNetCore.EventBus.Controllers
             }
             TempData["Success"] = $"事件【{register.EventName}】消息已发布";
             return RedirectToAction("Index", "EventMessage");
+        }
+
+        /// <summary>
+        /// 注册事件-模拟发布消息（批量生成事件ID与业务编号，默认发布100条）
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
+        [HttpPost("SimulatePublishAsync")]
+        public async Task<ResultMessage<int>> SimulatePublishAsync([FromBody] EventbusRegisterSimulatePublishRequest request)
+        {
+            var result = new ResultMessage<int>();
+            if (request == null || string.IsNullOrEmpty(request.RegisterId))
+            {
+                return result.SetFail("注册事件id不能为空");
+            }
+            if (string.IsNullOrEmpty(request.ClientId))
+            {
+                return result.SetFail("请选择发布应用");
+            }
+            var register = await _eventPublishService.GetRegisterByIdAsync(request.RegisterId);
+            if (register == null)
+            {
+                return result.SetFail("注册事件不存在，无法发布消息");
+            }
+            var eventData = string.IsNullOrWhiteSpace(request.EventData)
+                ? register.EventParams
+                : request.EventData;
+            if (string.IsNullOrWhiteSpace(eventData))
+            {
+                return result.SetFail("事件数据不能为空");
+            }
+            var count = request.Count <= 0 ? 100 : request.Count;
+            if (count > 1000)
+            {
+                return result.SetFail("单次模拟发布数量不能超过1000条");
+            }
+
+            var ct = HttpContext.RequestAborted;
+            var successCount = 0;
+            var failCount = 0;
+            var batchNo = DateTime.Now.ToString("yyyyMMddHHmmssfff");
+            for (var i = 0; i < count; i++)
+            {
+                if (ct.IsCancellationRequested)
+                {
+                    break;
+                }
+                try
+                {
+                    await _eventPublishService.PublishAsync(register, new EventPublishCommand
+                    {
+                        ClientId = request.ClientId,
+                        EventId = IdGenerateExtension.NewSequentialGuid(),
+                        BizNo = $"SIM{batchNo}{i + 1:D4}",
+                        EventData = eventData,
+                        Remark = request.Remark,
+                        CreatedBy = "1",
+                        CreatedName = "1",
+                    }, ct);
+                    successCount++;
+                }
+                catch (Exception ex)
+                {
+                    failCount++;
+                    _logger.LogError(ex, "【事件总线】，模拟发布消息失败，RegisterId：{RegisterId}，序号：{Index}", request.RegisterId, i + 1);
+                }
+            }
+            if (successCount == 0)
+            {
+                return result.SetFail($"模拟发布消息失败，共 {count} 条全部失败");
+            }
+            result.SetSuccess(successCount);
+            result.Msg = failCount > 0
+                ? $"模拟发布完成，成功 {successCount} 条，失败 {failCount} 条"
+                : $"模拟发布完成，成功 {successCount} 条";
+            return result;
         }
 
         private async Task<IActionResult> PublishErrorAsync(string error, EventbusRegisterList register, EventbusRegisterPublishRequest request)
