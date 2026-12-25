@@ -154,9 +154,9 @@ public class EventRegisterService : IEventRegisterService
     /// <summary>
     /// 模拟发布事件消息（批量生成事件ID与业务编号，默认发布100条）
     /// </summary>
-    public async Task<ResultMessage<int>> SimulatePublishAsync(EventbusRegisterSimulatePublishRequest request, CancellationToken ct = default)
+    public async Task<ResultMessage<EventbusRegisterSimulatePublishResponse>> SimulatePublishAsync(EventbusRegisterSimulatePublishRequest request, CancellationToken ct = default)
     {
-        var result = new ResultMessage<int>();
+        var result = new ResultMessage<EventbusRegisterSimulatePublishResponse>();
         if (request == null || string.IsNullOrEmpty(request.RegisterId))
         {
             return result.SetFail("注册事件id不能为空");
@@ -186,29 +186,49 @@ public class EventRegisterService : IEventRegisterService
         var successCount = 0;
         var failCount = 0;
         var batchNo = DateTime.Now.ToString("yyyyMMddHHmmssfff");
+        var items = new List<EventbusRegisterSimulatePublishItemResponse>();
         for (var i = 0; i < count; i++)
         {
             if (ct.IsCancellationRequested)
             {
                 break;
             }
+            var eventId = IdGenerateExtension.NewSequentialGuid();
+            var bizNo = $"SIM{batchNo}{i + 1:D4}";
             try
             {
                 await _eventPublishService.PublishAsync(register, new EventPublishCommand
                 {
                     ClientId = request.ClientId,
-                    EventId = IdGenerateExtension.NewSequentialGuid(),
-                    BizNo = $"SIM{batchNo}{i + 1:D4}",
+                    EventId = eventId,
+                    BizNo = bizNo,
                     EventData = eventData,
                     Remark = request.Remark,
                     CreatedBy = "1",
                     CreatedName = "1",
                 }, ct);
                 successCount++;
+                items.Add(new EventbusRegisterSimulatePublishItemResponse
+                {
+                    Index = i + 1,
+                    EventId = eventId,
+                    BizNo = bizNo,
+                    EventData = eventData,
+                    IsSuccess = true,
+                });
             }
             catch (Exception ex)
             {
                 failCount++;
+                items.Add(new EventbusRegisterSimulatePublishItemResponse
+                {
+                    Index = i + 1,
+                    EventId = eventId,
+                    BizNo = bizNo,
+                    EventData = eventData,
+                    IsSuccess = false,
+                    ErrorMessage = ex is BusinessException ? ex.Message : "发布失败",
+                });
                 _logger.LogError(ex, "【事件总线】，模拟发布消息失败，RegisterId：{RegisterId}，序号：{Index}", request.RegisterId, i + 1);
             }
         }
@@ -216,7 +236,12 @@ public class EventRegisterService : IEventRegisterService
         {
             return result.SetFail($"模拟发布消息失败，共 {count} 条全部失败");
         }
-        result.SetSuccess(successCount);
+        result.SetSuccess(new EventbusRegisterSimulatePublishResponse
+        {
+            SuccessCount = successCount,
+            FailCount = failCount,
+            Items = items,
+        });
         result.Msg = failCount > 0
             ? $"模拟发布完成，成功 {successCount} 条，失败 {failCount} 条"
             : $"模拟发布完成，成功 {successCount} 条";

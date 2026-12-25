@@ -770,3 +770,7 @@ body {
     max-height: 320px;
     overflow: auto;
 }
+.simulate-messages-body {
+    height: 360px;
+    overflow-y: auto;
+}

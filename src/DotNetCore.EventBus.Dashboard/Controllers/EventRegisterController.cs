@@ -89,7 +89,7 @@ namespace DotNetCore.EventBus.Dashboard.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpPost("SimulatePublishAsync")]
-        public async Task<ResultMessage<int>> SimulatePublishAsync([FromBody] EventbusRegisterSimulatePublishRequest request)
+        public async Task<ResultMessage<EventbusRegisterSimulatePublishResponse>> SimulatePublishAsync([FromBody] EventbusRegisterSimulatePublishRequest request)
         {
             return await _eventRegisterService.SimulatePublishAsync(request, HttpContext.RequestAborted);
         }

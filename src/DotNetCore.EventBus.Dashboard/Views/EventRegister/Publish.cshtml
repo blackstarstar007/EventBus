@@ -5,7 +5,7 @@
 @{
     ViewData["Title"] = "发布消息";
     var selectedClientId = Model.Request?.ClientId ?? "";
-    var publishApiUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/EventBusOpenApi/PublishAsync";
+    var publishApiUrl = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}/EventBusOpenApi/PublishAsync";
 }
 
 <div class="container mt-4">
@@ -111,6 +111,7 @@
                             </button>
                         </div>
                         <div id="simulateResult" class="alert d-none mt-3"></div>
+                        <div id="simulateMessages" class="mt-3"></div>
                     </form>
                 </div>
             </div>
@@ -137,12 +138,98 @@
 
             var simulateBtn = document.getElementById('simulatePublishBtn');
             var simulateResult = document.getElementById('simulateResult');
+            var simulateMessages = document.getElementById('simulateMessages');
 
             function showSimulateResult(message, isError, isLoading) {
                 if (!simulateResult) return;
                 simulateResult.classList.remove('d-none', 'alert-danger', 'alert-success', 'alert-info');
                 simulateResult.classList.add(isError ? 'alert-danger' : (isLoading ? 'alert-info' : 'alert-success'));
                 simulateResult.textContent = message;
+            }
+
+            function formatEventData(eventData) {
+                if (!eventData) {
+                    return eventData;
+                }
+                try {
+                    return JSON.parse(eventData);
+                } catch (e) {
+                    return eventData;
+                }
+            }
+
+            function renderSimulateMessages(items) {
+                if (!simulateMessages) return;
+                simulateMessages.innerHTML = '';
+                if (!items || !items.length) {
+                    return;
+                }
+
+                var wrapper = document.createElement('div');
+                wrapper.className = 'card';
+                var header = document.createElement('div');
+                header.className = 'card-header d-flex justify-content-between align-items-center';
+                var title = document.createElement('span');
+                title.innerHTML = '<i class="bi bi-envelope-paper"></i> 模拟发送消息明细';
+                var countBadge = document.createElement('span');
+                countBadge.className = 'badge bg-secondary';
+                countBadge.textContent = '共 ' + items.length + ' 条';
+                header.appendChild(title);
+                header.appendChild(countBadge);
+
+                var body = document.createElement('div');
+                body.className = 'card-body simulate-messages-body';
+
+                items.forEach(function (item) {
+                    var details = document.createElement('details');
+                    details.className = 'border rounded p-2 mb-2';
+                    details.style.background = '#fafafa';
+
+                    var summary = document.createElement('summary');
+                    summary.style.cursor = 'pointer';
+                    summary.style.listStyle = 'none';
+
+                    var statusBadge = document.createElement('span');
+                    statusBadge.className = 'badge me-2 ' + (item.isSuccess ? 'bg-success' : 'bg-danger');
+                    statusBadge.textContent = item.isSuccess ? '成功' : '失败';
+                    summary.appendChild(statusBadge);
+
+                    var indexText = document.createElement('span');
+                    indexText.className = 'fw-semibold me-2';
+                    indexText.textContent = '#' + item.index;
+                    summary.appendChild(indexText);
+
+                    var metaText = document.createElement('span');
+                    metaText.className = 'text-muted small';
+                    metaText.textContent = 'EventId: ' + (item.eventId || '') + '  |  BizNo: ' + (item.bizNo || '');
+                    summary.appendChild(metaText);
+                    details.appendChild(summary);
+
+                    if (!item.isSuccess && item.errorMessage) {
+                        var errorText = document.createElement('div');
+                        errorText.className = 'text-danger small mt-2';
+                        errorText.textContent = '失败原因：' + item.errorMessage;
+                        details.appendChild(errorText);
+                    }
+
+                    var message = {
+                        eventId: item.eventId,
+                        bizNo: item.bizNo,
+                        eventData: formatEventData(item.eventData)
+                    };
+                    var pre = document.createElement('pre');
+                    pre.className = 'bg-light border rounded p-2 mt-2 mb-0';
+                    pre.style.maxHeight = '320px';
+                    pre.style.overflow = 'auto';
+                    pre.textContent = JSON.stringify(message, null, 2);
+                    details.appendChild(pre);
+
+                    body.appendChild(details);
+                });
+
+                wrapper.appendChild(header);
+                wrapper.appendChild(body);
+                simulateMessages.appendChild(wrapper);
             }
 
             if (simulateBtn) {
@@ -160,6 +247,9 @@
                     simulateBtn.disabled = true;
                     simulateBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> 正在模拟推送 100 条...';
                     showSimulateResult('正在模拟推送 100 条消息，请稍候...', false, true);
+                    if (simulateMessages) {
+                        simulateMessages.innerHTML = '';
+                    }
 
                     fetch(simulateBtn.dataset.url, {
                         method: 'POST',
@@ -181,9 +271,7 @@
                         if (data && data.code === 'success') {
                             var message = data.msg || '模拟发布完成';
                             showSimulateResult(message, false);
-                            if (confirm(message + '，是否前往消息列表查看？')) {
-                                window.location.href = '@Url.Action("Index", "EventMessage")';
-                            }
+                            renderSimulateMessages(data.data ? data.data.items : null);
                         } else {
                             showSimulateResult((data && data.msg) || '模拟发布消息失败', true);
                         }

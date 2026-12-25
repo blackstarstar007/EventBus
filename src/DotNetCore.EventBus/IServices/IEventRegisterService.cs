@@ -42,7 +42,7 @@ public interface IEventRegisterService
     /// <summary>
     /// 模拟批量发布事件消息
     /// </summary>
-    Task<ResultMessage<int>> SimulatePublishAsync(EventbusRegisterSimulatePublishRequest request, CancellationToken ct = default);
+    Task<ResultMessage<EventbusRegisterSimulatePublishResponse>> SimulatePublishAsync(EventbusRegisterSimulatePublishRequest request, CancellationToken ct = default);
 
     /// <summary>
     /// 计算注册事件参数签名并返回拼接过程
