@@ -28,7 +28,6 @@ namespace Samples.DotNetCore.EventBus.Controllers
             return View(viewModel);
         }
 
-        [AllowAnonymous]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

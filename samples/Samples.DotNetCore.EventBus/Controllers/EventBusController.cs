@@ -10,7 +10,6 @@ namespace Samples.DotNetCore.EventBus.Controllers
     /// <summary>
     /// 事件服务
     /// </summary>
-    [AllowAnonymous]
     [Route("[controller]")]
     public class EventBusController : Controller
     {
